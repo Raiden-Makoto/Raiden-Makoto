@@ -13,7 +13,8 @@ export default defineConfig({
       apply: 'build',
       async writeBundle({ dir }) {
         // Direct links work on static hosts without domain-specific rewrites.
-        await Promise.all(Object.values(STATION_ROUTES).map(async ({ path }) => {
+        const paths = [...Object.values(STATION_ROUTES).map(({ path }) => path), '/platform']
+        await Promise.all(paths.map(async (path) => {
           const routeDirectory = resolve(dir, path.slice(1))
           await mkdir(routeDirectory, { recursive: true })
           await copyFile(resolve(dir, 'index.html'), resolve(routeDirectory, 'index.html'))

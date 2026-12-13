@@ -8,7 +8,9 @@ test('direct station URLs select the correct scene', () => {
   assert.equal(stationRouteForPath('/home').scene, 'entrance')
   assert.equal(stationRouteForPath('/concourse').scene, 'concourse')
   assert.equal(stationRouteForPath('/concourse/').scene, 'concourse')
-  assert.equal(stationRouteForPath('/platform').scene, 'platform')
+  assert.equal(stationRouteForPath('/terminus').scene, 'terminus')
+  assert.equal(stationRouteForPath('/terminus/').scene, 'terminus')
+  assert.equal(stationRouteForPath('/platform').path, '/terminus')
 })
 
 test('root and unknown URLs resolve to the home entrance', () => {
@@ -41,4 +43,11 @@ test('walking from the home spawn reaches the entrance transition', () => {
     if (next.entered) { entered = true; break }
   }
   assert.equal(entered, true)
+})
+
+test('returning from the terminus respawns on the upper concourse landing', () => {
+  const route = stationRouteForPath('/concourse', '/terminus')
+  assert.ok(route.spawn.x > CONCOURSE.stairEnd.x && route.spawn.x < CONCOURSE.width)
+  assert.equal(route.spawn.y, CONCOURSE.stairEnd.y)
+  assert.equal(stepConcourseWalk(route.spawn.x, { direction: -1 }, 0.05).exited, false)
 })

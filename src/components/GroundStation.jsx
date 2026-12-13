@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import About from './About'
 import StationCharacter from './StationCharacter'
 import ConcourseStation from './ConcourseStation'
-import Timeline from './Timeline'
+import TerminusStation from './TerminusStation'
 import StationExterior from './StationExterior'
 import StationSocialBoards from './StationSocialBoards'
 import StationPosts from './StationPosts'
@@ -253,14 +253,15 @@ function GroundStation() {
   const enterConcourse = useCallback(() => navigate('concourse'), [navigate])
   const exitConcourse = useCallback((direction) => {
     if (direction === 'left') backToEntrance()
-    else navigate('platform')
+    else navigate('terminus')
   }, [navigate, backToEntrance])
-
-  if (route.scene === 'platform') return <Timeline />
+  const exitTerminus = useCallback(() => navigate('concourse'), [navigate])
 
   return (
     <section id="home" className="ground-station" aria-label="Explore the station">
-      {route.scene === 'concourse'
+      {route.scene === 'terminus'
+        ? <TerminusStation spawn={route.spawn} onExit={exitTerminus} />
+        : route.scene === 'concourse'
         ? <ConcourseStation spawn={route.spawn} onExit={exitConcourse} />
         : <FrontStation key={route.scene} scene={route.scene} spawn={route.spawn} onEnter={enterConcourse} />}
     </section>

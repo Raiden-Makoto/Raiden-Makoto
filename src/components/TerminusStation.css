@@ -1,0 +1,31 @@
+.terminus-viewport {
+  position: relative;
+  height: 100svh;
+  min-height: 570px;
+  max-height: 950px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #b5afb9;
+}
+
+.terminus-viewport:focus-visible { outline: 2px solid #a878cc; outline-offset: -4px; }
+.terminus-world { position: absolute; top: 0; left: 0; transform-origin: top left; will-change: transform; }
+.terminus-artwork { display: block; width: 100%; height: 100%; font-family: inherit; }
+.terminus-exit { position: absolute; left: 48px; top: 80px; width: 104px; height: 36px; display: grid; place-items: center; padding: 0; border: 2px solid #f7f5f2; border-radius: 1px; background: #c3232a; color: #fff; font-family: Arial, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 2px; line-height: 1; cursor: pointer; }
+.terminus-exit:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.terminus-publication { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 10px solid transparent; border-image: linear-gradient(110deg, #746c7c, #ded8e3 35%, #b7aebf 60%, #716579) 1; outline: 2px solid #665771; outline-offset: -2px; background: #fff; cursor: pointer; }
+.terminus-publication img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.terminus-publication:hover, .terminus-publication:focus-visible { outline: 4px solid #a878cc; outline-offset: -4px; }
+.terminus-paper-tooltip { position: absolute; z-index: 10; max-width: calc(100% - 16px); padding: 8px 11px; border: 1px solid #ac89c4; border-radius: 4px; background: #2f223ef5; color: #f1e8f7; box-shadow: 0 3px 10px #21152b44; font-size: 12px; line-height: 1.4; pointer-events: none; }
+.terminus-world .station-walker { width: 118.75px; height: 190px; transform: translate(-50%, -100%); filter: drop-shadow(0 1px 1px #35203f); }
+/* The figure's soles end above its SVG bounds; bring them down to the floor anchor. */
+.terminus-world .station-walker-figure { translate: 0 10px; }
+.terminus-world .station-walker-shadow { bottom: -2px; left: 25%; width: 50%; height: 6px; filter: blur(1px); }
+.terminus-world .station-walker[data-facing='left'] .station-walker-figure { transform: scaleX(-1); }
+.terminus-controls { position: absolute; right: 24px; bottom: 18px; left: 24px; display: flex; align-items: center; gap: 16px; z-index: 5; }
+.terminus-controls p { padding: 6px 10px; border-radius: 4px; background: #30223edb; color: #e4d4ee; font-size: 11px; }
+
+@media (max-width: 640px) {
+  .terminus-controls { right: 14px; bottom: 14px; left: 14px; gap: 8px; }
+  .terminus-controls p { font-size: 10px; }
+}

@@ -36,7 +36,7 @@ function backToEntrance() {
 
 export default function useStationRoute() {
   const pathname = useSyncExternalStore(subscribe, getPathname, getServerPathname)
-  const route = stationRouteForPath(pathname)
+  const route = stationRouteForPath(pathname, typeof window === 'undefined' ? null : window.history.state?.stationFrom)
 
   useEffect(() => {
     if (pathname !== route.path) navigateStation(route.scene, true)

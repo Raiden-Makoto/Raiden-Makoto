@@ -4,8 +4,9 @@ import Projects from './components/Projects'
 import Publications from './components/Publications'
 import Footer from './components/Footer'
 
-// Keep the original project section available during the redesign.
+// Keep the original sections available during the station redesign.
 const SHOW_PROJECTS = false
+const SHOW_PUBLICATIONS = false
 
 function App() {
   return (
@@ -15,7 +16,7 @@ function App() {
         <br/>
         
         {SHOW_PROJECTS && <Projects />}
-        <Publications />
+        {SHOW_PUBLICATIONS && <Publications />}
         <br/>
 
         <Footer />

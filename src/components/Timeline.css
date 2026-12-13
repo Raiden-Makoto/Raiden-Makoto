@@ -3,56 +3,46 @@
   --timeline-surface: #242424;
   width: 100%;
   max-width: 1200px;
-  margin: 4rem auto;
-  padding: 0 1.5rem;
+  margin: 3rem auto;
+  padding: 0 1.5rem 1rem;
   overflow-x: auto;
 }
 
 .timeline-stops {
-  --timeline-gap: 6rem;
-  min-width: 60rem;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--timeline-gap);
+  min-width: 56rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(7rem, 1fr);
   margin: 0;
-  padding: 0;
+  padding: 20rem 12rem 0 0;
   list-style: none;
 }
 
 .timeline-stop::before {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: calc(-1 * var(--timeline-gap));
+  bottom: 5px;
   left: 50%;
-  width: 12px;
+  right: -50%;
+  height: 12px;
   background: var(--timeline-purple);
-  transform: translateX(-50%);
-}
-
-.timeline-stop:first-child::before {
-  top: 50%;
 }
 
 .timeline-stop:last-child::before {
-  bottom: 50%;
+  display: none;
 }
 
 .timeline-stop {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
-  column-gap: 1rem;
-  align-items: center;
-  min-height: 1.5rem;
+  grid-template-rows: 22px;
+  justify-items: center;
 }
 
 .timeline-circle {
   position: relative;
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
-  justify-self: center;
   width: 22px;
   height: 22px;
   border: 3px solid var(--timeline-purple);
@@ -61,19 +51,16 @@
 }
 
 .timeline-label {
-  grid-column: 3;
-  grid-row: 1;
+  position: absolute;
+  bottom: calc(100% + 1rem);
+  left: 50%;
   font-size: 1.35rem;
   font-weight: 700;
   font-synthesis: weight;
   line-height: 1.5;
   white-space: nowrap;
-  text-align: left;
-}
-
-.timeline-stop:nth-child(even) .timeline-label {
-  grid-column: 1;
-  text-align: right;
+  transform: rotate(-45deg);
+  transform-origin: left bottom;
 }
 
 @media (prefers-color-scheme: light) {
@@ -83,14 +70,6 @@
 }
 
 @media (max-width: 480px) {
-  .timeline-stops {
-    --timeline-gap: 5rem;
-  }
-
-  .timeline-stop {
-    column-gap: 0.75rem;
-  }
-
   .timeline-label {
     font-size: 1.15rem;
   }

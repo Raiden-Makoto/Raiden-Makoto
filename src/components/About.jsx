@@ -1,6 +1,6 @@
-function About() {
+function About({ id = 'home' }) {
   return (
-    <section id="home" className="content-section">
+    <section id={id} className="content-section">
       <div className="about-content">
         <div className="about-image">
           <div className="circular-frame">

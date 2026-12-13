@@ -1,6 +1,5 @@
 import './App.css'
-import Header from './components/Header'
-import About from './components/About'
+import GroundStation from './components/GroundStation'
 import Projects from './components/Projects'
 import Timeline from './components/Timeline'
 import Publications from './components/Publications'
@@ -13,10 +12,8 @@ const SHOW_PROJECTS = false
 function App() {
   return (
     <>
-      <Header />
-      
       <div className="main-content">
-        <About />
+        <GroundStation />
         <br/>
         
         {SHOW_PROJECTS && <Projects />}

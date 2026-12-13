@@ -1,6 +1,5 @@
 :root {
-  --header-height: 50px;
-  /* Define header height */
+  --header-height: 0px;
 }
 
 /* Reset any default margins/padding that might cause gaps */
@@ -8,66 +7,6 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-}
-
-.header-bar {
-  background-color: #a878cc;
-  color: white;
-  height: var(--header-height);
-  display: flex;
-  align-items: center;
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-}
-
-.header-content {
-  padding: 0 2rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.header-content h2 {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 300;
-  color: white;
-}
-
-.header-bar h2 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.social-icons {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-
-.social-icon {
-  color: white;
-  text-decoration: none;
-  padding: 0.25rem;
-  border-radius: 4px;
-  transition: background-color 0.2s ease, opacity 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.social-icon:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  opacity: 0.8;
 }
 
 /* Sidebar Styles */

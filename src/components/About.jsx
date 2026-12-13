@@ -11,7 +11,7 @@ function About() {
         <div className="about-text">
           <h2>Hi, I'm Max</h2>
           <p>{import.meta.env.VITE_EDUCATION}</p>
-          <p>{import.meta.env.VITE_HOBBIES}</p>
+          <p>{import.meta.env.VITE_ABOUT_ME}</p>
         </div>
       </div>
     </section>

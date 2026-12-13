@@ -13,12 +13,22 @@ const ABOUT_TV_ENABLED = false
 function StickFigure() {
   return (
     <svg className="station-walker-figure" viewBox="0 0 50 80" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="25" cy="12" r="8" fill="#a878cc" />
-      <path d="M25 22v23" />
-      <path className="walker-arm walker-arm-left" d="m25 28-13 14" />
-      <path className="walker-arm walker-arm-right" d="m25 28 13 14" />
-      <path className="walker-leg walker-leg-left" d="m25 45-11 29" />
-      <path className="walker-leg walker-leg-right" d="m25 45 11 29" />
+      <g className="walker-body">
+        <circle cx="25" cy="12" r="8" fill="#a878cc" />
+        <path d="M25 22v23" />
+      </g>
+      <g className="walker-side-limbs">
+        <path className="walker-arm walker-arm-left" d="m25 28-13 14" />
+        <path className="walker-arm walker-arm-right" d="m25 28 13 14" />
+        <path className="walker-leg walker-leg-left" d="m25 45-11 29" />
+        <path className="walker-leg walker-leg-right" d="m25 45 11 29" />
+      </g>
+      <g className="walker-depth-limbs">
+        <path className="walker-depth-arm walker-depth-arm-left" d="m25 28-7 10 1 9" />
+        <path className="walker-depth-arm walker-depth-arm-right" d="m25 28 7 10-1 9" />
+        <path className="walker-depth-leg walker-depth-leg-left" d="m25 45-5 14 1 15" />
+        <path className="walker-depth-leg walker-depth-leg-right" d="m25 45 5 14-1 15" />
+      </g>
     </svg>
   )
 }
@@ -118,7 +128,14 @@ function FrontStation({ scene, spawn, onEnter }) {
       const previous = position
       const next = advanceExplorer(position, { direction, target, scene: phase }, elapsed)
       position = next.position
-      const walking = Math.hypot(position.x - previous.x, position.depth - previous.depth) > 0
+      const deltaX = position.x - previous.x
+      const deltaDepth = position.depth - previous.depth
+      const walking = Math.hypot(deltaX, deltaDepth) > 0
+      if (walking) {
+        // Use actual displacement for both keyboard and click-to-walk movement.
+        // Prefer the depth gait for diagonal movement to avoid pose flicker.
+        walker.dataset.gait = Math.abs(deltaDepth) >= Math.abs(deltaX) * 0.9 ? 'depth' : 'side'
+      }
 
       if (next.entered) {
         keys.clear()
@@ -229,7 +246,7 @@ function FrontStation({ scene, spawn, onEnter }) {
             </button>
           </>
         ) : null}
-        <div className="station-walker" ref={walkerRef} data-walking="false" aria-hidden="true"><span className="station-walker-shadow" /><StickFigure /></div>
+        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="depth" aria-hidden="true"><span className="station-walker-shadow" /><StickFigure /></div>
         {outside && <div className="station-stage-hint">Walk forward into the station</div>}
         <div className="station-hud">
           <div className="station-walk-buttons" aria-label="Walking controls">

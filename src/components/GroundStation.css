@@ -88,11 +88,30 @@
 .station-walker-shadow { position: absolute; bottom: 0; left: 12%; width: 76%; height: 8%; border-radius: 50%; background: #08060a66; filter: blur(2px); }
 .walker-leg { transform-origin: 25px 45px; }
 .walker-arm { transform-origin: 25px 28px; }
-.station-walker[data-walking='true'] .walker-leg-left,
-.station-walker[data-walking='true'] .walker-arm-right { animation: station-stride 320ms ease-in-out infinite alternate; }
-.station-walker[data-walking='true'] .walker-leg-right,
-.station-walker[data-walking='true'] .walker-arm-left { animation: station-stride 320ms ease-in-out infinite alternate-reverse; }
+.walker-side-limbs { display: none; }
+.station-walker[data-gait='side'] .walker-side-limbs { display: inline; }
+.station-walker[data-gait='side'] .walker-depth-limbs { display: none; }
+.station-walker[data-walking='true'][data-gait='side'] .walker-leg-left,
+.station-walker[data-walking='true'][data-gait='side'] .walker-arm-right { animation: station-stride 320ms ease-in-out infinite alternate; }
+.station-walker[data-walking='true'][data-gait='side'] .walker-leg-right,
+.station-walker[data-walking='true'][data-gait='side'] .walker-arm-left { animation: station-stride 320ms ease-in-out infinite alternate-reverse; }
 @keyframes station-stride { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+
+.walker-depth-leg { transform-origin: 25px 45px; }
+.walker-depth-arm { transform-origin: 25px 28px; }
+.station-walker[data-walking='true'][data-gait='depth'] .walker-depth-leg-left,
+.station-walker[data-walking='true'][data-gait='depth'] .walker-depth-arm-right { animation: station-depth-step 320ms ease-in-out infinite alternate; }
+.station-walker[data-walking='true'][data-gait='depth'] .walker-depth-leg-right,
+.station-walker[data-walking='true'][data-gait='depth'] .walker-depth-arm-left { animation: station-depth-step 320ms ease-in-out infinite alternate-reverse; }
+.station-walker[data-walking='true'][data-gait='depth'] .walker-body { animation: station-depth-bob 320ms ease-in-out infinite; }
+@keyframes station-depth-step {
+  from { transform: scaleY(1); }
+  to { transform: translateY(-1px) scaleY(0.87); }
+}
+@keyframes station-depth-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.8px); }
+}
 
 .station-stage-hint { position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); padding: 7px 14px; background: #1d1625d9; border: 1px solid #8b6c9d55; border-radius: 4px; color: #d1bfdf; font-size: 11px; white-space: nowrap; pointer-events: none; z-index: 5; }
 .station-hud { position: absolute; inset: auto 24px 20px; display: flex; align-items: center; gap: 16px; z-index: 5; pointer-events: none; }

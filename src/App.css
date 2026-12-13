@@ -42,28 +42,6 @@
   color: white;
 }
 
-.hamburger-menu {
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  padding: 0.25rem;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s ease;
-}
-
-.hamburger-menu:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.hamburger-menu:focus {
-  outline: 2px solid rgba(255, 255, 255, 0.5);
-  outline-offset: 2px;
-}
-
 .header-bar h2 {
   margin: 0;
   font-size: 1.5rem;
@@ -223,6 +201,12 @@
   color: inherit !important;
   max-width: none !important;
   font-weight: inherit !important;
+}
+
+.about-text .education {
+  font-size: 1.35rem !important;
+  font-weight: 700 !important;
+  font-synthesis: weight;
 }
 
 .content-section h1 {

@@ -1,3 +1,4 @@
+import { projects } from '../data/projects'
 import './Timeline.css'
 
 function Timeline() {
@@ -6,10 +7,10 @@ function Timeline() {
       <h1 id="projects-heading">Projects</h1>
       <div className="timeline">
         <ol className="timeline-stops">
-          {Array.from({ length: 12 }, (_, index) => (
-            <li className="timeline-stop" key={index}>
+          {projects.map((project) => (
+            <li className="timeline-stop" key={project.title}>
               <span className="timeline-circle" aria-hidden="true" />
-              <span className="timeline-label">sample text</span>
+              <span className="timeline-label">{project.title}</span>
             </li>
           ))}
         </ol>

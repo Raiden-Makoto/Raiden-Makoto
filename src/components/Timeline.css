@@ -2,30 +2,41 @@
   --timeline-purple: #a878cc;
   --timeline-surface: #242424;
   width: 100%;
-  max-width: 760px;
+  max-width: 1200px;
   margin: 4rem auto;
   padding: 0 1.5rem;
+  overflow-x: auto;
 }
 
 .timeline-stops {
+  --timeline-gap: 6rem;
+  min-width: 60rem;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: var(--timeline-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.timeline-stops::before {
+.timeline-stop::before {
   content: '';
   position: absolute;
-  top: 0.75rem;
-  bottom: 0.75rem;
+  top: 0;
+  bottom: calc(-1 * var(--timeline-gap));
   left: 50%;
   width: 12px;
   background: var(--timeline-purple);
   transform: translateX(-50%);
+}
+
+.timeline-stop:first-child::before {
+  top: 50%;
+}
+
+.timeline-stop:last-child::before {
+  bottom: 50%;
 }
 
 .timeline-stop {
@@ -38,6 +49,7 @@
 }
 
 .timeline-circle {
+  position: relative;
   grid-column: 2;
   grid-row: 1;
   justify-self: center;
@@ -51,8 +63,11 @@
 .timeline-label {
   grid-column: 3;
   grid-row: 1;
-  font-size: 1rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-synthesis: weight;
   line-height: 1.5;
+  white-space: nowrap;
   text-align: left;
 }
 
@@ -69,10 +84,14 @@
 
 @media (max-width: 480px) {
   .timeline-stops {
-    gap: 2rem;
+    --timeline-gap: 5rem;
   }
 
   .timeline-stop {
     column-gap: 0.75rem;
+  }
+
+  .timeline-label {
+    font-size: 1.15rem;
   }
 }

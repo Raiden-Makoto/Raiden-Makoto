@@ -4,6 +4,11 @@ import ProjectCard from './ProjectCard'
 import './Timeline.css'
 
 const TRAIN_SPEED = 320 // Pixels per second.
+// Undated legacy projects come before projects with recorded release dates.
+const chronologicalProjects = [...projects].sort((a, b) =>
+  (a.releaseDate || '').localeCompare(b.releaseDate || ''),
+)
+const stationCount = chronologicalProjects.length + 1
 
 function Timeline() {
   const [activeProject, setActiveProject] = useState(null)
@@ -98,7 +103,7 @@ function Timeline() {
               setActiveProject(null)
             }
           }}>
-            {projects.map((project, index) => {
+            {chronologicalProjects.map((project, index) => {
               const isOpen = activeProject === project.title
 
               return (
@@ -130,6 +135,13 @@ function Timeline() {
                 </li>
               )
             })}
+            <li className="timeline-stop timeline-extension">
+              <span className="timeline-circle" aria-hidden="true" />
+              <span className="timeline-label">
+                Future Extension
+                <small className="timeline-extension-note">more projects soon</small>
+              </span>
+            </li>
           </ol>
           {trainStation && (
             <div
@@ -137,7 +149,7 @@ function Timeline() {
               ref={trainRef}
               aria-hidden="true"
               style={{
-                '--train-position': (trainStation.index + 0.5) / projects.length,
+                '--train-position': (trainStation.index + 0.5) / stationCount,
                 '--train-direction': trainStation.direction,
               }}
             >

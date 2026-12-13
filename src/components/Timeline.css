@@ -5,7 +5,7 @@
   --timeline-train-height: 28px;
   --timeline-train-clearance: 4px;
   width: 100%;
-  max-width: 106rem;
+  max-width: 119rem;
   margin: 3rem auto;
   padding: 0 1.5rem 1rem;
   overflow-x: auto;
@@ -13,7 +13,7 @@
 
 .timeline-map {
   position: relative;
-  min-width: 95rem;
+  min-width: 107rem;
 }
 
 .timeline-stops {
@@ -37,6 +37,31 @@
 
 .timeline-stop:last-child::before {
   display: none;
+}
+
+.timeline-stop:nth-last-child(2)::before {
+  background: repeating-linear-gradient(
+    to right,
+    var(--timeline-purple) 0 16px,
+    transparent 16px 26px
+  );
+}
+
+.timeline-extension .timeline-circle {
+  border-style: dashed;
+}
+
+.timeline-extension .timeline-label {
+  color: var(--timeline-purple);
+  cursor: default;
+}
+
+.timeline-extension-note {
+  display: block;
+  color: var(--timeline-purple);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.6;
 }
 
 .timeline-stop {

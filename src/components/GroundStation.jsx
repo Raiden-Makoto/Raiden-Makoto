@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import About from './About'
+import StationCharacter from './StationCharacter'
+import ConcourseStation from './ConcourseStation'
+import Timeline from './Timeline'
 import StationExterior from './StationExterior'
 import StationSocialBoards from './StationSocialBoards'
 import StationPosts from './StationPosts'
@@ -9,29 +12,6 @@ import useStationRoute from '../hooks/useStationRoute'
 import './GroundStation.css'
 
 const ABOUT_TV_ENABLED = false
-
-function StickFigure() {
-  return (
-    <svg className="station-walker-figure" viewBox="0 0 50 80" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-      <g className="walker-body">
-        <circle cx="25" cy="12" r="8" fill="#a878cc" />
-        <path d="M25 22v23" />
-      </g>
-      <g className="walker-side-limbs">
-        <path className="walker-arm walker-arm-left" d="m25 28-13 14" />
-        <path className="walker-arm walker-arm-right" d="m25 28 13 14" />
-        <path className="walker-leg walker-leg-left" d="m25 45-11 29" />
-        <path className="walker-leg walker-leg-right" d="m25 45 11 29" />
-      </g>
-      <g className="walker-depth-limbs">
-        <path className="walker-depth-arm walker-depth-arm-left" d="m25 28-7 10 1 9" />
-        <path className="walker-depth-arm walker-depth-arm-right" d="m25 28 7 10-1 9" />
-        <path className="walker-depth-leg walker-depth-leg-left" d="m25 45-5 14 1 15" />
-        <path className="walker-depth-leg walker-depth-leg-right" d="m25 45 5 14-1 15" />
-      </g>
-    </svg>
-  )
-}
 
 function Escalator({ mirrored = false }) {
   return (
@@ -246,7 +226,7 @@ function FrontStation({ scene, spawn, onEnter }) {
             </button>
           </>
         ) : null}
-        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="depth" aria-hidden="true"><span className="station-walker-shadow" /><StickFigure /></div>
+        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="depth" aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
         {outside && <div className="station-stage-hint">Walk forward into the station</div>}
         <div className="station-hud">
           <div className="station-walk-buttons" aria-label="Walking controls">
@@ -269,12 +249,20 @@ function FrontStation({ scene, spawn, onEnter }) {
 }
 
 function GroundStation() {
-  const { route, navigate } = useStationRoute()
+  const { route, navigate, backToEntrance } = useStationRoute()
   const enterConcourse = useCallback(() => navigate('concourse'), [navigate])
+  const exitConcourse = useCallback((direction) => {
+    if (direction === 'left') backToEntrance()
+    else navigate('platform')
+  }, [navigate, backToEntrance])
+
+  if (route.scene === 'platform') return <Timeline />
 
   return (
     <section id="home" className="ground-station" aria-label="Explore the station">
-      <FrontStation key={route.scene} scene={route.scene} spawn={route.spawn} onEnter={enterConcourse} />
+      {route.scene === 'concourse'
+        ? <ConcourseStation spawn={route.spawn} onExit={exitConcourse} />
+        : <FrontStation key={route.scene} scene={route.scene} spawn={route.spawn} onEnter={enterConcourse} />}
     </section>
   )
 }

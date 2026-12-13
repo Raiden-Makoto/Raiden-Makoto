@@ -1,6 +1,9 @@
+import { CONCOURSE } from './concourseMovement.js'
+
 export const STATION_ROUTES = {
   entrance: { scene: 'entrance', path: '/home', spawn: { x: 0, depth: 0 } },
-  concourse: { scene: 'concourse', path: '/concourse', spawn: { x: 0, depth: 0.08 } },
+  concourse: { scene: 'concourse', path: '/concourse', spawn: { x: 150, y: CONCOURSE.floorY } },
+  platform: { scene: 'platform', path: '/platform' },
 }
 
 export function stationRouteForPath(pathname) {

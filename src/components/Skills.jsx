@@ -1,7 +1,7 @@
-function Skills() {
+function Skills({ posters = false }) {
   return (
-    <section id="skills" className="content-section">
-      <h1>Tech Stack</h1>
+    <section id={posters ? undefined : 'skills'} className={posters ? 'concourse-posters' : 'content-section'} aria-label={posters ? 'Tech stack posters' : undefined}>
+      {!posters && <h1>Tech Stack</h1>}
       <div className="skills-grid">
         <div className="skill-card">
           <h3>Languages</h3>

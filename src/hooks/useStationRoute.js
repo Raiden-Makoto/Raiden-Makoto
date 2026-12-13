@@ -19,10 +19,19 @@ function navigateStation(scene, replace = false) {
   const route = STATION_ROUTES[scene]
   if (!route || window.location.pathname === route.path) return
   const destination = route.path + window.location.search + (replace ? window.location.hash : '')
-  if (replace) window.history.replaceState(null, '', destination)
-  else window.history.pushState(null, '', destination)
+  if (replace) window.history.replaceState(window.history.state, '', destination)
+  else window.history.pushState({ stationFrom: window.location.pathname }, '', destination)
   window.dispatchEvent(new Event(NAVIGATION_EVENT))
   window.scrollTo(0, 0)
+}
+
+function backToEntrance() {
+  if (window.history.state?.stationFrom === STATION_ROUTES.entrance.path) {
+    window.history.back()
+  } else {
+    // Direct /concourse visits still return to this site's entrance.
+    navigateStation('entrance', true)
+  }
 }
 
 export default function useStationRoute() {
@@ -33,5 +42,5 @@ export default function useStationRoute() {
     if (pathname !== route.path) navigateStation(route.scene, true)
   }, [pathname, route.path, route.scene])
 
-  return { route, navigate: navigateStation }
+  return { route, navigate: navigateStation, backToEntrance }
 }

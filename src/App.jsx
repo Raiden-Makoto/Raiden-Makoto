@@ -1,9 +1,7 @@
 import './App.css'
 import GroundStation from './components/GroundStation'
 import Projects from './components/Projects'
-import Timeline from './components/Timeline'
 import Publications from './components/Publications'
-import Skills from './components/Skills'
 import Footer from './components/Footer'
 
 // Keep the original project section available during the redesign.
@@ -17,13 +15,7 @@ function App() {
         <br/>
         
         {SHOW_PROJECTS && <Projects />}
-        <Timeline />
-        <br/>
-
         <Publications />
-        <br/>
-
-        <Skills />
         <br/>
 
         <Footer />

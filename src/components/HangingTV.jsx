@@ -1,16 +1,7 @@
-import { useEffect, useState } from 'react'
+import useLocalTime from '../hooks/useLocalTime'
 
 function HangingTV({ x, y, width, height, ceilingY }) {
-  const [now, setNow] = useState(() => new Date())
-
-  useEffect(() => {
-    const interval = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(interval)
-  }, [])
-
-  const localTime = [now.getHours(), now.getMinutes(), now.getSeconds()]
-    .map((value) => String(value).padStart(2, '0'))
-    .join(':')
+  const localTime = useLocalTime()
 
   return (
     <g>

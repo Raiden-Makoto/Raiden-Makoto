@@ -609,9 +609,12 @@
   color: rgba(255, 255, 255, 0.85);
   font-size: 1rem;
   line-height: 1.6;
+  margin-top: 0;
   margin-bottom: 1.5rem;
   text-align: left;
   font-weight: 400;
+  font-style: italic;
+  font-synthesis: style;
   padding: 0 !important;
   max-width: none !important;
 }
@@ -635,7 +638,7 @@
   color: rgba(255, 255, 255, 0.85);
   font-size: 1rem;
   line-height: 1.6;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.5rem;
   text-align: left;
   font-style: italic;
 }
@@ -647,6 +650,7 @@
 }
 
 .demo-container {
+  text-align: right;
   margin-bottom: 1.5rem;
 }
 

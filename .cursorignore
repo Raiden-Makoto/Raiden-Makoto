@@ -1,0 +1,6 @@
+src/assets/fonts/
+src/assets/pubs/
+public/
+node_modules/
+.env
+*.ttf

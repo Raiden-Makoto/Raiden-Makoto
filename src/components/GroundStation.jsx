@@ -4,11 +4,11 @@ import StationExterior from './StationExterior'
 import StationSocialBoards from './StationSocialBoards'
 import StationPosts from './StationPosts'
 import HangingTV from './HangingTV'
-import { ENTRANCE_POSITION, advanceExplorer, projectExplorer, unprojectExplorer } from '../utils/stationMovement'
+import { advanceExplorer, projectExplorer, unprojectExplorer } from '../utils/stationMovement'
+import useStationRoute from '../hooks/useStationRoute'
 import './GroundStation.css'
 
 const ABOUT_TV_ENABLED = false
-const CONCOURSE_TRANSITION_ENABLED = false
 
 function StickFigure() {
   return (
@@ -76,8 +76,7 @@ function StationArtwork({ outside }) {
   )
 }
 
-function FrontStation() {
-  const [scene, setScene] = useState('entrance')
+function FrontStation({ scene, spawn, onEnter }) {
   const [nearTV, setNearTV] = useState(false)
   const viewportRef = useRef(null)
   const walkerRef = useRef(null)
@@ -91,8 +90,8 @@ function FrontStation() {
     const viewport = viewportRef.current
     const walker = walkerRef.current
     const keys = new Set()
-    let phase = 'entrance'
-    let position = { ...ENTRANCE_POSITION }
+    const phase = scene
+    let position = { ...spawn }
     let target = null
     let action = null
     let nearby = false
@@ -121,12 +120,14 @@ function FrontStation() {
       position = next.position
       const walking = Math.hypot(position.x - previous.x, position.depth - previous.depth) > 0
 
-      if (CONCOURSE_TRANSITION_ENABLED && next.entered) {
-        phase = 'concourse'
-        position = { ...ENTRANCE_POSITION }
+      if (next.entered) {
+        keys.clear()
         target = null
         action = null
-        setScene('concourse')
+        frame = null
+        walker.dataset.walking = 'false'
+        onEnter()
+        return
       }
 
       if (next.arrived && target) {
@@ -197,7 +198,7 @@ function FrontStation() {
       window.removeEventListener('blur', stop)
       movementRef.current = null
     }
-  }, [openAbout])
+  }, [scene, spawn, onEnter, openAbout])
 
   const outside = scene === 'entrance'
   return (
@@ -251,9 +252,12 @@ function FrontStation() {
 }
 
 function GroundStation() {
+  const { route, navigate } = useStationRoute()
+  const enterConcourse = useCallback(() => navigate('concourse'), [navigate])
+
   return (
     <section id="home" className="ground-station" aria-label="Explore the station">
-      <FrontStation />
+      <FrontStation key={route.scene} scene={route.scene} spawn={route.spawn} onEnter={enterConcourse} />
     </section>
   )
 }

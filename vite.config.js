@@ -1,7 +1,26 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { copyFile, mkdir } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { STATION_ROUTES } from './src/utils/stationRoutes.js'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'station-route-entry-pages',
+      apply: 'build',
+      async writeBundle({ dir }) {
+        // Direct links work on static hosts without domain-specific rewrites.
+        await Promise.all(Object.values(STATION_ROUTES).map(async ({ path }) => {
+          const routeDirectory = resolve(dir, path.slice(1))
+          await mkdir(routeDirectory, { recursive: true })
+          await copyFile(resolve(dir, 'index.html'), resolve(routeDirectory, 'index.html'))
+        }))
+      },
+    },
+  ],
+  server: { port: 4000, strictPort: true },
+  preview: { port: 4000, strictPort: true },
 })

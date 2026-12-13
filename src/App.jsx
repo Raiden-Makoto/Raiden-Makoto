@@ -2,9 +2,13 @@ import './App.css'
 import Header from './components/Header'
 import About from './components/About'
 import Projects from './components/Projects'
+import Timeline from './components/Timeline'
 import Publications from './components/Publications'
 import Skills from './components/Skills'
 import Footer from './components/Footer'
+
+// Keep the original project section available during the redesign.
+const SHOW_PROJECTS = false
 
 function App() {
   return (
@@ -15,7 +19,8 @@ function App() {
         <About />
         <br/>
         
-        <Projects />
+        {SHOW_PROJECTS && <Projects />}
+        <Timeline />
         <br/>
 
         <Publications />

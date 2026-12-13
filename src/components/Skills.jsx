@@ -23,8 +23,15 @@ function Skills() {
               <img className="skill-icon" alt="HTML5" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" />
             </li>
             <li>
-              SQL + BigQuery
-              <img className="skill-icon" alt="SQL + BigQuery" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/googlecloud/googlecloud-original.svg" />
+              R
+              <img className="skill-icon" alt="R" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/r/r-original.svg" />
+            </li>
+            <li>
+              SQL
+              <svg className="skill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" role="img" aria-label="SQL">
+                <ellipse cx="12" cy="5" rx="8" ry="3" />
+                <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+              </svg>
             </li>
             <li>
               Swift
@@ -45,16 +52,16 @@ function Skills() {
               <img className="skill-icon" alt="Vite" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vite/vite-original.svg" />
             </li>
             <li>
-              TailwindCSS
-              <img className="skill-icon" alt="TailwindCSS" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg" />
-            </li>
-            <li>
               FastAPI
               <img className="skill-icon" alt="FastAPI" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" />
             </li>
             <li>
               PyTorch
               <img className="skill-icon" alt="PyTorch" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pytorch/pytorch-original.svg" />
+            </li>
+            <li>
+              Hugging Face
+              <img className="skill-icon" alt="Hugging Face" src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" />
             </li>
             <li>
               Metal / MLX
@@ -71,6 +78,10 @@ function Skills() {
           <h3>Developer Tools</h3>
           <ul>
             <li>
+              VS Code
+              <img className="skill-icon" alt="VS Code" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg" />
+            </li>
+            <li>
               Git
               <img className="skill-icon" alt="Git" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" />
             </li>
@@ -85,6 +96,12 @@ function Skills() {
             <li>
               Docker
               <img className="skill-icon" alt="Docker" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" />
+            </li>
+            <li>
+              Vercel
+              <svg className="skill-icon" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Vercel">
+                <path d="M12 3 24 24H0Z" />
+              </svg>
             </li>
           </ul>
         </div>

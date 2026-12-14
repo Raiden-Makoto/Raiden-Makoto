@@ -1,0 +1,224 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import StationCharacter from './StationCharacter'
+import doorChimeUrl from '../assets/sounds/doorchime.wav'
+import { TERMINUS_TRAIN, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose } from '../utils/terminusTrain'
+
+function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null }) {
+  const trainRef = useRef(null)
+  const [phase, setPhase] = useState('waiting')
+  const [worldWidth, setWorldWidth] = useState(null)
+  const id = useId()
+  const train = TERMINUS_TRAIN
+  const floor = train.floorY - train.roofY
+
+  useEffect(() => {
+    const element = trainRef.current
+    const leaves = element.querySelectorAll('[data-door-leaf]')
+    let width = element.parentElement.clientWidth
+    setWorldWidth(width)
+    let frame = null
+    let arrivalStartedAt = null
+    let departureStartedAt = null
+    let departureRequested = false
+    let active = true
+    let currentPhase = 'waiting'
+    let audioSource = null
+    const abort = new AbortController()
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext
+    const audioContext = AudioContextClass ? new AudioContextClass() : null
+    const fallbackAudio = audioContext ? null : new Audio(doorChimeUrl)
+    if (fallbackAudio) fallbackAudio.preload = 'auto'
+    const chimeBuffer = audioContext
+      ? fetch(doorChimeUrl, { signal: abort.signal })
+        .then((response) => { if (!response.ok) throw new Error('Unable to load door chime'); return response.arrayBuffer() })
+        .then((data) => audioContext.decodeAudioData(data))
+        .catch(() => null)
+      : Promise.resolve(null)
+    const controller = { phase: 'waiting', x: terminusTrainPose(0, width).x, doors: terminusTrainDoors(width) }
+    controllerRef.current = controller
+    onPhaseChange('waiting')
+
+    const poseAt = (time) => {
+      if (departureStartedAt !== null) return terminusTrainDeparturePose(time - departureStartedAt, width)
+      const pose = terminusTrainPose(arrivalStartedAt === null ? 0 : train.arrivalDelay + time - arrivalStartedAt, width)
+      return departureRequested ? { ...pose, phase: 'chiming' } : pose
+    }
+    const paint = (pose) => {
+      element.style.transform = `translateX(${pose.x}px)`
+      leaves.forEach((leaf) => leaf.setAttribute('transform', `translate(${Number(leaf.dataset.doorLeaf) * pose.doors * train.doorWidth / 2} 0)`))
+      controller.phase = pose.phase
+      controller.x = pose.x
+      controller.doors = terminusTrainDoors(width)
+      if (pose.phase !== currentPhase) {
+        currentPhase = pose.phase
+        setPhase(pose.phase)
+        onPhaseChange(pose.phase)
+      }
+    }
+    const tick = (time) => {
+      const pose = poseAt(time)
+      paint(pose)
+      frame = ['open', 'gone', 'chiming'].includes(pose.phase) ? null : window.requestAnimationFrame(tick)
+    }
+    const closeDoors = () => {
+      if (!active || departureStartedAt !== null) return
+      departureStartedAt = performance.now()
+      frame = window.requestAnimationFrame(tick)
+    }
+    controller.unlockAudio = () => {
+      // Resume during the boarding gesture; playback starts only after boarding finishes.
+      if (audioContext) audioContext.resume().catch(() => {})
+    }
+    controller.depart = async () => {
+      if (!active || departureRequested || controller.phase !== 'open') return
+      departureRequested = true
+      paint(poseAt(performance.now()))
+      try {
+        if (audioContext) {
+          const buffer = await chimeBuffer
+          if (!active) return
+          if (!buffer) { closeDoors(); return }
+          await audioContext.resume()
+          if (!active) return
+          audioSource = audioContext.createBufferSource()
+          audioSource.buffer = buffer
+          audioSource.connect(audioContext.destination)
+          audioSource.onended = () => { audioSource = null }
+          audioSource.start()
+          closeDoors()
+        } else {
+          fallbackAudio.onerror = closeDoors
+          await fallbackAudio.play()
+          closeDoors()
+        }
+      } catch {
+        closeDoors()
+      }
+    }
+    const timer = window.setTimeout(() => {
+      arrivalStartedAt = performance.now()
+      frame = window.requestAnimationFrame(tick)
+    }, train.arrivalDelay)
+    const resize = () => {
+      width = element.parentElement.clientWidth
+      setWorldWidth(width)
+      paint(poseAt(performance.now()))
+    }
+    paint(poseAt(performance.now()))
+    window.addEventListener('resize', resize)
+    return () => {
+      active = false
+      abort.abort()
+      window.clearTimeout(timer)
+      if (frame !== null) window.cancelAnimationFrame(frame)
+      if (audioSource) { audioSource.onended = null; audioSource.stop() }
+      if (audioContext) audioContext.close().catch(() => {})
+      if (fallbackAudio) { fallbackAudio.onended = null; fallbackAudio.onerror = null; fallbackAudio.pause() }
+      window.removeEventListener('resize', resize)
+      if (controllerRef.current === controller) controllerRef.current = null
+    }
+  }, [controllerRef, onPhaseChange, train])
+
+  useEffect(() => {
+    if (boarded) controllerRef.current?.depart()
+  }, [boarded, controllerRef])
+
+  return (
+    <div className="terminus-train" ref={trainRef} style={{ top: train.roofY, width: train.length, height: train.height }} data-phase={phase}>
+      <svg viewBox={`0 0 ${train.length} ${train.height}`} role="img" aria-label={`Train to ${destination} station`}>
+        <defs>
+          <linearGradient id={`${id}-body`} x2="0" y2="1"><stop stopColor="#ece8ef" /><stop offset="0.15" stopColor="#bcb5c5" /><stop offset="0.53" stopColor="#d6d0de" /><stop offset="1" stopColor="#786b85" /></linearGradient>
+          <linearGradient id={`${id}-glass`} x2="1" y2="1"><stop stopColor="#21182e" /><stop offset="0.6" stopColor="#4e3c60" /><stop offset="1" stopColor="#2b2038" /></linearGradient>
+          <linearGradient id={`${id}-interior`} x2="0" y2="1"><stop stopColor="#c9c1d2" /><stop offset="0.5" stopColor="#aaa0b6" /><stop offset="1" stopColor="#82768f" /></linearGradient>
+          {train.doorCenters.map((center, index) => <clipPath key={center} id={`${id}-door-${index}`}><rect x={center - train.doorWidth / 2} y={train.doorTop} width={train.doorWidth} height={floor - train.doorTop} /></clipPath>)}
+          {train.doorCenters.flatMap((center, index) => [-1, 1].map((side) => {
+            const x = side === -1 ? center - train.doorWidth / 2 : center
+            return (
+              <mask key={`${center}-${side}`} id={`${id}-door-window-${index}-${side}`} maskUnits="userSpaceOnUse" x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop}>
+                <rect x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop} fill="#fff" />
+                <rect x={x + 10} y={train.doorTop + 22} width={train.doorWidth / 2 - 20} height="147" rx="8" fill="#000" />
+              </mask>
+            )
+          }))}
+        </defs>
+        <path d="M150 10H2370Q2460 10 2490 80L2514 177V335Q2514 363 2485 363H35Q6 363 6 335V177L30 80Q60 10 150 10Z" fill={`url(#${id}-body)`} stroke="#5e506c" strokeWidth="4" />
+        <path d="M56 61Q93 18 168 18H2352q75 0 112 43" fill="none" stroke="#fbf7ff" strokeWidth="5" />
+        <path d="M22 214H2510v32H22Z" fill="#775094" />
+        <path d="M22 214H2510" stroke="#b895d4" strokeWidth="5" />
+        <path d="M22 279H2510M22 300H2510" stroke="#aaa0b5" strokeWidth="2" />
+        {[{ x: 490, width: 250 }, { x: 780, width: 250 }, { x: 1290, width: 250 }, { x: 1580, width: 250 }, { x: 2090, width: 235 }].map(({ x, width }) => (
+          <g key={x}>
+            <rect x={x} y="66" width={width} height="132" rx="12" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
+            <path d={`M${x + 16} 81h${width - 36}l-50 99h-${width - 70}Z`} fill="#d6bfec" opacity="0.1" />
+          </g>
+        ))}
+        <path d="M2368 66h64q28 8 44 57l8 75h-116Z" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
+        <path d="M2368 66h64q28 8 44 57l8 75h-116Z" transform="translate(2520 0) scale(-1 1)" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
+        <text x="115" y="239" fill="#f3e7fd" fontSize="18" fontFamily="inherit">M · CUI LINE</text>
+        <text x="2398" y="268" textAnchor="middle" fill="#574365" fontSize="20" fontFamily="inherit">01</text>
+        <rect x="2475" y="220" width="23" height="14" rx="4" fill="#f6f0de" stroke="#81758b" strokeWidth="2" />
+        <rect x="22" y="220" width="23" height="14" rx="4" fill="#bd3c4e" stroke="#81758b" strokeWidth="2" />
+        {train.doorCenters.map((center, index) => {
+          const left = center - train.doorWidth / 2
+          const backLeft = left + 22
+          const backRight = left + train.doorWidth - 22
+          const backTop = train.doorTop + 22
+          const backFloor = floor - train.interiorDepth
+          return (
+            <g key={center}>
+              <rect x={left - 5} y={train.doorTop - 4} width={train.doorWidth + 10} height={floor - train.doorTop + 10} rx="5" fill="#5e506b" />
+              <rect x={left} y={train.doorTop} width={train.doorWidth} height={floor - train.doorTop} fill="#2c2237" />
+              <g clipPath={`url(#${id}-door-${index})`}>
+                <g aria-label="Closed doors on the opposite side of the carriage">
+                  <path d={`M${left} ${train.doorTop}H${left + train.doorWidth}L${backRight} ${backTop}H${backLeft}Z`} fill="#c4bacf" />
+                  <path d={`M${left} ${train.doorTop}L${backLeft} ${backTop}V${backFloor}L${left} ${floor}Z`} fill="#85758f" />
+                  <path d={`M${left + train.doorWidth} ${train.doorTop}L${backRight} ${backTop}V${backFloor}L${left + train.doorWidth} ${floor}Z`} fill="#6c5d78" />
+                  <rect x={backLeft} y={backTop} width={backRight - backLeft} height={backFloor - backTop} rx="3" fill={`url(#${id}-interior)`} stroke="#685b74" strokeWidth="4" />
+                  {[-1, 1].map((side) => {
+                    const x = side === -1 ? backLeft : center
+                    return (
+                      <g key={side}>
+                        <rect x={x + 8} y={backTop + 19} width={(backRight - backLeft) / 2 - 16} height="116" rx="5" fill={`url(#${id}-glass)`} stroke="#6d607a" strokeWidth="3" />
+                        <path d={`M${x + 13} ${backTop + 26}h24l-14 99h-10Z`} fill="#d9c8e7" opacity="0.12" />
+                        <path d={`M${center + side * 9} ${backTop + 151}v31`} stroke="#e5dce9" strokeWidth="3" strokeLinecap="round" />
+                      </g>
+                    )
+                  })}
+                  <path d={`M${center} ${backTop}V${backFloor}`} stroke="#5d4f69" strokeWidth="2" />
+                  <path d={`M${left} ${floor}L${backLeft} ${backFloor}H${backRight}L${left + train.doorWidth} ${floor}Z`} fill="#66596f" />
+                  <path d={`M${backLeft} ${backFloor}H${backRight}M${left + 10} ${train.doorTop + 18}V${floor - 16}M${left + train.doorWidth - 10} ${train.doorTop + 18}V${floor - 16}`} fill="none" stroke="#bbadca" strokeWidth="3" />
+                </g>
+                {passenger && Math.abs(passenger.doorCenter - center) < 1 && (
+                  <g className="terminus-train-passenger" transform={`translate(${center - 25 * passenger.height / 80} ${passenger.feetY - 75.75 * passenger.height / 80}) scale(${passenger.height / 80})`}>
+                    <StationCharacter />
+                  </g>
+                )}
+                {[-1, 1].map((side) => {
+                  const x = side === -1 ? left : center
+                  return (
+                    <g key={side} data-door-leaf={side}>
+                      <rect x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop} fill={`url(#${id}-body)`} stroke="#766781" strokeWidth="2" mask={`url(#${id}-door-window-${index}-${side})`} />
+                      <rect x={x + 10} y={train.doorTop + 22} width={train.doorWidth / 2 - 20} height="147" rx="8" fill={`url(#${id}-glass)`} fillOpacity="0.6" stroke="#695c76" strokeWidth="3" />
+                      <path d={`M${x} 214h${train.doorWidth / 2}v32H${x}Z`} fill="#775094" />
+                      <path d={`M${side === -1 ? center - 8 : center + 8} 234v38`} stroke="#e9dfef" strokeWidth="3" />
+                    </g>
+                  )
+                })}
+              </g>
+              <path d={`M${left - 2} ${floor}h${train.doorWidth + 4}`} stroke="#ddd2e6" strokeWidth="4" />
+            </g>
+          )
+        })}
+      </svg>
+      {phase === 'open' && !boarded && train.doorCenters.filter((center) => {
+        const x = center + worldWidth - 70 - train.length
+        return x >= train.doorWidth / 2 && x <= worldWidth - train.doorWidth / 2
+      }).map((center) => (
+        <button key={center} className="terminus-train-door" type="button" style={{ left: center - train.doorWidth / 2, top: train.doorTop, width: train.doorWidth, height: floor - train.doorTop }}
+          onClick={() => onBoard(center + trainRef.current.parentElement.clientWidth - 70 - train.length)} aria-label={`Board the train to ${destination} station`} />
+      ))}
+    </div>
+  )
+}
+
+export default TerminusTrain

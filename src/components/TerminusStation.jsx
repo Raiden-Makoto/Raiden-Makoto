@@ -1,5 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import StationCharacter from './StationCharacter'
+import ProjectLineMap from './ProjectLineMap'
+import TerminusTrain from './TerminusTrain'
+import { TERMINUS_TRAIN, nearestTrainDoor, trainBoardingPose } from '../utils/terminusTrain'
 import iticsePoster from '../assets/pubs/previews/ITiCSE_2026_Poster_653.png'
 import qce24Paper from '../assets/pubs/previews/QCE24Paper.png'
 import qce23Abstract from '../assets/pubs/previews/QCE23Abstract.png'
@@ -8,11 +11,8 @@ import iticsePdf from '../assets/pubs/ITiCSE_2026_Poster_653.pdf'
 import qce24Pdf from '../assets/pubs/QCE24Paper.pdf'
 import qce23Pdf from '../assets/pubs/QCE23Abstract.pdf'
 import jeiPdf from '../assets/pubs/JEIPaper.pdf'
-import { projects } from '../data/projects'
 import { TERMINUS, stepTerminusWalk, terminusCamera } from '../utils/terminusMovement'
 import './TerminusStation.css'
-
-const orderedProjects = [...projects].sort((a, b) => (a.releaseDate || '').localeCompare(b.releaseDate || ''))
 
 function PublicationPoster({ x, preview, pdf, number, label }) {
   return (
@@ -63,19 +63,13 @@ function TerminusArtwork() {
           <rect width="100" height="75" fill="#b5afb9" stroke="#9a909f" />
           <path d="M3 3h94" stroke="#e3dce8" strokeOpacity="0.45" />
         </pattern>
-        <pattern id="terminus-yellow-edge" width="12" height="14" patternUnits="userSpaceOnUse">
-          <rect width="12" height="14" fill="#ebc347" />
-          <circle cx="3" cy="4" r="1.3" fill="#ad8725" />
-          <circle cx="9" cy="11" r="1.3" fill="#ad8725" />
-        </pattern>
         <linearGradient id="terminus-metal"><stop stopColor="#746c7c" /><stop offset="0.35" stopColor="#ded8e3" /><stop offset="0.6" stopColor="#b7aebf" /><stop offset="1" stopColor="#716579" /></linearGradient>
-        <linearGradient id="terminus-floor" x2="0" y2="1"><stop stopColor="#82748d" /><stop offset="1" stopColor="#5a4b65" /></linearGradient>
+
       </defs>
       <path d={`M0 0h${TERMINUS.width}v780H0Z`} fill="url(#terminus-wall)" />
       <path d={`M0 0h${TERMINUS.width}v36H0Z`} fill="#5b4b66" />
       <path d={`M0 36h${TERMINUS.width}M0 45h${TERMINUS.width}`} stroke="#cec3d6" strokeWidth="3" />
       <g transform="translate(52 0)">
-        <path d="M620 36v74m360-74v74" stroke="#73617e" strokeWidth="7" />
         <rect x="570" y="110" width="460" height="68" rx="3" fill="#453050" stroke="url(#terminus-metal)" strokeWidth="6" />
         <path d="M578 118h52v52h-52Z" fill="#a878cc" />
         <path d="M578 118h15v52h-15Z" fill="#76528e" />
@@ -88,22 +82,7 @@ function TerminusArtwork() {
       <PlatformDangerSign x={278} />
       <PublicationPoster x={356} preview={qce24Paper} pdf={qce24Pdf} number={1} label="QCE 2024 paper" />
 
-      <g transform="translate(52 -70)" aria-label="Static Project Line map">
-        <rect x="540" y="350" width="520" height="220" rx="3" fill="url(#terminus-metal)" stroke="#75657f" strokeWidth="4" />
-        <rect x="550" y="360" width="500" height="200" fill="#f0ebf3" />
-        <text x="567" y="385" fill="#624478" fontSize="14" letterSpacing="2">PROJECT LINE</text>
-        <path d="M570 518h416" stroke="#9862bd" strokeWidth="7" strokeLinecap="round" />
-        <path d="M986 518h42" stroke="#ad8ec2" strokeWidth="5" strokeDasharray="6 6" />
-        {orderedProjects.map((project, index) => {
-          const x = 575 + index * 78
-          return (
-            <g key={project.title}>
-              <circle cx={x} cy="518" r="7" fill="#f5eff9" stroke="#9862bd" strokeWidth="3" />
-              <text transform={`translate(${x + 3} 499) rotate(-45)`} fill="#493156" fontSize="10.8" fontWeight="700">{project.title}</text>
-            </g>
-          )
-        })}
-      </g>
+      <g transform="translate(52 -70)"><ProjectLineMap /></g>
 
       <PublicationPoster x={1128} preview={qce23Abstract} pdf={qce23Pdf} number={2} label="QCE 2023 abstract" />
       <PlatformDangerSign x={1358} />
@@ -111,23 +90,70 @@ function TerminusArtwork() {
 
       <rect y={TERMINUS.wallBottom} width={TERMINUS.width} height={TERMINUS.platformEdgeY - TERMINUS.wallBottom} fill="#211c2a" />
       <path d={`M0 ${TERMINUS.wallBottom}h${TERMINUS.width}`} stroke="#74657e" strokeWidth="3" />
-      <rect y={TERMINUS.platformEdgeY} width={TERMINUS.width} height={TERMINUS.height - TERMINUS.platformEdgeY} fill="url(#terminus-floor)" />
-      <path d={`M0 700h${TERMINUS.width}M0 740h${TERMINUS.width}M0 779h${TERMINUS.width}`} stroke="#483950" strokeWidth="2" />
-      {Array.from({ length: 13 }, (_, index) => <path key={index} d={`M${index * 140 - 40} ${TERMINUS.platformEdgeY}l-70 ${TERMINUS.height - TERMINUS.platformEdgeY}`} stroke="#483950" strokeWidth="2" />)}
-      <rect y={TERMINUS.warningLineY} width={TERMINUS.width} height={TERMINUS.warningLineHeight} fill="url(#terminus-yellow-edge)" />
-      <path d={`M0 ${TERMINUS.warningLineY + TERMINUS.warningLineHeight + 1}h${TERMINUS.width}`} stroke="#35273e" strokeWidth="2" />
       <path d={`M${TERMINUS.width - 30} 45V${TERMINUS.wallBottom}`} stroke="url(#terminus-metal)" strokeWidth="25" />
       <path d={`M${TERMINUS.width - 12} 45V${TERMINUS.wallBottom}`} stroke="#706078" strokeWidth="5" />
     </svg>
   )
 }
 
+function TerminusPlatform() {
+  return (
+    <svg className="terminus-platform" viewBox={`0 0 ${TERMINUS.width} ${TERMINUS.height}`} preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <pattern id="terminus-yellow-edge" width="12" height="14" patternUnits="userSpaceOnUse">
+          <rect width="12" height="14" fill="#ebc347" />
+          <circle cx="3" cy="4" r="1.3" fill="#ad8725" />
+          <circle cx="9" cy="11" r="1.3" fill="#ad8725" />
+        </pattern>
+        <linearGradient id="terminus-floor" x2="0" y2="1"><stop stopColor="#82748d" /><stop offset="1" stopColor="#5a4b65" /></linearGradient>
+      </defs>
+      <rect y={TERMINUS.platformEdgeY} width={TERMINUS.width} height={TERMINUS.height - TERMINUS.platformEdgeY} fill="url(#terminus-floor)" />
+      <path d={`M0 700h${TERMINUS.width}M0 740h${TERMINUS.width}M0 779h${TERMINUS.width}`} stroke="#483950" strokeWidth="2" />
+      {Array.from({ length: 13 }, (_, index) => <path key={index} d={`M${index * 140 - 40} ${TERMINUS.platformEdgeY}l-70 ${TERMINUS.height - TERMINUS.platformEdgeY}`} stroke="#483950" strokeWidth="2" />)}
+      <rect y={TERMINUS.warningLineY} width={TERMINUS.width} height={TERMINUS.warningLineHeight} fill="url(#terminus-yellow-edge)" />
+      <path d={`M0 ${TERMINUS.warningLineY + TERMINUS.warningLineHeight + 1}h${TERMINUS.width}`} stroke="#35273e" strokeWidth="2" />
+    </svg>
+  )
+}
+
 function TerminusStation({ spawn, onExit }) {
+  const [arrivalNotice, setArrivalNotice] = useState(null)
+  const [trainTrip, setTrainTrip] = useState(null)
+  const [trainPhase, setTrainPhase] = useState('none')
+  const [riderState, setRiderState] = useState('platform')
+  const [trainPassenger, setTrainPassenger] = useState(null)
+  const trainControllerRef = useRef(null)
+  const tripIdRef = useRef(0)
   const viewportRef = useRef(null)
   const worldRef = useRef(null)
   const walkerRef = useRef(null)
   const controlsRef = useRef(null)
   const tooltipRef = useRef(null)
+  const mapDialogRef = useRef(null)
+  const bodyOverflowRef = useRef(null)
+
+  const restorePageScroll = () => {
+    if (bodyOverflowRef.current !== null) {
+      document.body.style.overflow = bodyOverflowRef.current
+      bodyOverflowRef.current = null
+    }
+  }
+  const openMap = () => {
+    if (mapDialogRef.current.open) return
+    setArrivalNotice(null)
+    controlsRef.current?.stop()
+    bodyOverflowRef.current = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    mapDialogRef.current.showModal()
+  }
+  const selectProject = (project) => {
+    mapDialogRef.current.close()
+    restorePageScroll()
+    controlsRef.current?.resetForTrain()
+    setArrivalNotice(project.title)
+    setTrainPhase('waiting')
+    setTrainTrip({ id: ++tripIdRef.current, title: project.title })
+  }
 
   const hideTooltip = () => { if (tooltipRef.current) tooltipRef.current.hidden = true }
   const updateTooltip = (event) => {
@@ -159,6 +185,11 @@ function TerminusStation({ spawn, onExit }) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let x = spawn.x
     let target = null
+    let pendingDoor = null
+    let boarding = null
+    let boarded = false
+    let walkerY = TERMINUS.floorY
+    let walkerScale = 1
     let scale = viewport.clientHeight / TERMINUS.height
     let width = Math.max(TERMINUS.width, viewport.clientWidth / scale)
     let camera = terminusCamera(x, viewport.clientWidth / scale, width)
@@ -169,7 +200,10 @@ function TerminusStation({ spawn, onExit }) {
       world.style.width = `${width}px`
       world.style.transform = `translateX(${-camera * scale}px) scale(${scale})`
       walker.style.left = `${x}px`
-      walker.style.top = `${TERMINUS.floorY}px`
+      walker.style.top = `${walkerY}px`
+      walker.style.setProperty('--terminus-walker-scale', String(walkerScale))
+      walker.dataset.gait = boarding !== null || boarded ? 'depth' : 'side'
+      walker.dataset.onboard = String(boarded)
       walker.dataset.walking = String(walking)
       if (heading) walker.dataset.facing = heading < 0 ? 'left' : 'right'
     }
@@ -177,29 +211,95 @@ function TerminusStation({ spawn, onExit }) {
       const elapsed = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.05)
       lastTime = time
       const direction = Number(rightKeys.some((key) => keys.has(key))) - Number(leftKeys.some((key) => keys.has(key)))
-      const next = stepTerminusWalk(x, { direction, target, width }, elapsed)
-      const heading = Math.sign(next.x - x)
-      x = next.x
-      if (next.exited) { frame = null; onExit(); return }
-      if (next.arrived) target = null
+      let heading = 0
+      let walking = false
+      if (boarding !== null) {
+        boarding += elapsed * 1000
+        const pose = trainBoardingPose(boarding)
+        walkerY = pose.y
+        walkerScale = pose.scale
+        walker.style.setProperty('--boarding-progress', String(pose.progress))
+        walker.dataset.facing = 'right'
+        walking = !pose.done
+        if (pose.done) {
+          boarding = null
+          boarded = true
+          setTrainPassenger({
+            doorCenter: x - trainControllerRef.current.x,
+            height: walker.offsetHeight * walkerScale,
+            feetY: walkerY - TERMINUS_TRAIN.roofY,
+          })
+          setArrivalNotice(null)
+          setRiderState('boarded')
+        }
+      } else if (!boarded) {
+        const next = stepTerminusWalk(x, { direction, target, width }, elapsed)
+        heading = Math.sign(next.x - x)
+        walking = heading !== 0
+        x = next.x
+        if (next.exited) { frame = null; onExit(); return }
+        if (next.arrived) {
+          target = null
+          if (pendingDoor !== null) {
+            pendingDoor = null
+            boarding = 0
+          }
+        }
+      }
       const desired = terminusCamera(x, viewport.clientWidth / scale, width)
       camera += (desired - camera) * (reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed * 4))
       if (Math.abs(desired - camera) < 0.15) camera = desired
-      paint(heading !== 0, heading)
-      if (keys.size || target !== null || camera !== desired) frame = window.requestAnimationFrame(tick)
+      paint(walking, heading)
+      if (boarding !== null || keys.size || target !== null || camera !== desired) frame = window.requestAnimationFrame(tick)
       else { frame = null; lastTime = null; walker.dataset.walking = 'false' }
     }
     const start = () => { if (frame === null) frame = window.requestAnimationFrame(tick) }
     const moveTo = (destination) => {
+      if (boarding !== null || pendingDoor !== null || boarded) return
       keys.clear()
       target = destination <= 25 ? -TERMINUS.exitMargin : destination
       viewport.focus({ preventScroll: true })
       start()
     }
-    const stop = () => { keys.clear(); target = null; walker.dataset.walking = 'false'; hideTooltip() }
+    const stop = () => {
+      keys.clear()
+      target = null
+      if (pendingDoor !== null || boarding !== null) {
+        pendingDoor = null
+        boarding = null
+        walkerY = TERMINUS.floorY
+        walkerScale = 1
+        walker.style.setProperty('--boarding-progress', '0')
+        setRiderState('platform')
+      }
+      paint(false)
+      hideTooltip()
+    }
+    const board = (doorX) => {
+      if (boarding !== null || pendingDoor !== null || boarded) return
+      const door = nearestTrainDoor(trainControllerRef.current, doorX, 1)
+      if (door === null) return
+      trainControllerRef.current.unlockAudio()
+      keys.clear()
+      pendingDoor = door
+      target = door
+      setRiderState('boarding')
+      viewport.focus({ preventScroll: true })
+      start()
+    }
+    const boardNearest = (distance = Infinity) => {
+      const door = nearestTrainDoor(trainControllerRef.current, x, distance)
+      if (door !== null) board(door)
+    }
     const keyDown = (event) => {
+      if (mapDialogRef.current?.open) return
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.key.toLowerCase()
+      if (boarding !== null || pendingDoor !== null || boarded) {
+        if (['a', 'd', 'w', 'arrowleft', 'arrowright', 'arrowup'].includes(key)) event.preventDefault()
+        return
+      }
+      if (key === 'w' || key === 'arrowup') { event.preventDefault(); boardNearest(110); return }
       if (leftKeys.includes(key) || rightKeys.includes(key)) {
         event.preventDefault()
         hideTooltip()
@@ -211,13 +311,33 @@ function TerminusStation({ spawn, onExit }) {
     const keyUp = (event) => keys.delete(event.key.toLowerCase())
     const focusOut = (event) => { if (!viewport.contains(event.relatedTarget)) stop() }
     const resize = () => {
+      const previousWidth = width
       scale = viewport.clientHeight / TERMINUS.height
       width = Math.max(TERMINUS.width, viewport.clientWidth / scale)
+      const shift = width - previousWidth
+      if (boarding !== null || boarded) x += shift
+      if (pendingDoor !== null) {
+        pendingDoor += shift
+        target += shift
+      }
       x = Math.min(x, width - TERMINUS.wallInset)
       camera = terminusCamera(x, viewport.clientWidth / scale, width)
       paint(false)
     }
     controlsRef.current = {
+      stop,
+      board,
+      boardNearest,
+      resetForTrain: () => {
+        stop()
+        boarded = false
+        setTrainPassenger(null)
+        walkerY = TERMINUS.floorY
+        walkerScale = 1
+        walker.style.setProperty('--boarding-progress', '0')
+        setRiderState('platform')
+        paint(false)
+      },
       moveBy: (distance) => moveTo(x + distance),
       floorClick: (clientX) => moveTo((clientX - viewport.getBoundingClientRect().left) / scale + camera),
     }
@@ -236,26 +356,46 @@ function TerminusStation({ spawn, onExit }) {
       window.removeEventListener('blur', stop)
       window.removeEventListener('resize', resize)
       controlsRef.current = null
+      restorePageScroll()
     }
   }, [spawn, onExit])
 
   return (
-    <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label="Terminus. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse."
+    <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label="Terminus. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse. When train doors are open, use W or up arrow near a door to board."
       onPointerOver={updateTooltip} onPointerMove={updateTooltip} onPointerLeave={hideTooltip} onPointerDown={hideTooltip}
-      onClick={(event) => { if (!event.target.closest('button, a') && event.clientY - event.currentTarget.getBoundingClientRect().top >= event.currentTarget.clientHeight * (TERMINUS.warningLineY + TERMINUS.warningLineHeight) / TERMINUS.height) controlsRef.current?.floorClick(event.clientX) }}>
+      onClick={(event) => { if (!mapDialogRef.current?.open && !event.target.closest('button, a') && event.clientY - event.currentTarget.getBoundingClientRect().top >= event.currentTarget.clientHeight * (TERMINUS.warningLineY + TERMINUS.warningLineHeight) / TERMINUS.height) controlsRef.current?.floorClick(event.clientX) }}>
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
         <TerminusArtwork />
+        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={trainPassenger} />}
+        <TerminusPlatform />
         <button className="terminus-exit" type="button" onClick={onExit} aria-label="Exit to the concourse">EXIT</button>
+        <button className="terminus-map-trigger" type="button" onClick={openMap} disabled={riderState !== 'platform'} aria-label="Expand the Project Line map" aria-haspopup="dialog" />
         <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
       </div>
       <div className="terminus-controls">
         <div className="station-walk-buttons">
-          <button type="button" onClick={() => controlsRef.current?.moveBy(-180)} aria-label="Walk left">←</button>
-          <button type="button" onClick={() => controlsRef.current?.moveBy(180)} aria-label="Walk right">→</button>
+          <button type="button" onClick={() => controlsRef.current?.moveBy(-180)} disabled={riderState !== 'platform'} aria-label="Walk left">←</button>
+          <button type="button" onClick={() => controlsRef.current?.moveBy(180)} disabled={riderState !== 'platform'} aria-label="Walk right">→</button>
         </div>
-        <p>A D / ← → to walk · left to concourse</p>
+        {trainPhase === 'open' && riderState === 'platform' && <button className="terminus-board-button" type="button" onClick={() => controlsRef.current?.boardNearest()}>Board train ↑</button>}
+        <p>{riderState === 'boarded' ? `On board · ${trainTrip?.title}` : riderState === 'boarding' ? 'Boarding…' : 'A D / ← → to walk · left to concourse'}
+          {trainPhase === 'open' && riderState === 'platform' && <span>Click an open door or press W / ↑ nearby to board</span>}
+        </p>
       </div>
       <div id="terminus-paper-tooltip" className="terminus-paper-tooltip" role="tooltip" ref={tooltipRef} hidden>click the poster to download and view the paper</div>
+      {arrivalNotice && (
+        <div className="terminus-arrival-notice" role="status">
+          <span>The train to <strong>{arrivalNotice}</strong> station {['stopped', 'opening', 'open'].includes(trainPhase) ? 'has arrived' : 'is arriving'}.</span>
+          <button type="button" onClick={() => setArrivalNotice(null)} aria-label="Dismiss arrival notification">×</button>
+        </div>
+      )}
+      <dialog className="terminus-map-dialog" ref={mapDialogRef} aria-label="Expanded Project Line map" onClose={restorePageScroll}
+        onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) event.currentTarget.close() }}>
+        <button className="terminus-map-close" type="button" onClick={() => mapDialogRef.current.close()} aria-label="Close the Project Line map">×</button>
+        <div className="terminus-map-canvas">
+          <svg viewBox="534 344 532 232" role="group" aria-label="Project Line. Select a project title." fontFamily="inherit"><ProjectLineMap interactive onProjectSelect={selectProject} /></svg>
+        </div>
+      </dialog>
     </div>
   )
 }

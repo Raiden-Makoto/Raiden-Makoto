@@ -1,0 +1,23 @@
+.footer {
+  background-color: #a878cc;
+  color: white;
+  padding: 1rem 0;
+  width: 100%;
+  margin-top: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.footer-content {
+  text-align: center;
+  font-family: inherit;
+}
+
+.footer-content p {
+  font-size: 1rem;
+  font-weight: 300;
+  margin: 0.5rem 0;
+  color: white;
+  opacity: 0.9;
+}

@@ -78,7 +78,7 @@ test('walking from the home spawn reaches the entrance transition', () => {
   let position = { ...route.spawn }
   let entered = false
   for (let frame = 0; frame < 180; frame++) {
-    const next = advanceExplorer(position, { direction: { x: 0, depth: 1 }, scene: route.scene }, 1 / 60)
+    const next = advanceExplorer(position, { direction: { x: 0, depth: 1 } }, 1 / 60)
     position = next.position
     if (next.entered) { entered = true; break }
   }

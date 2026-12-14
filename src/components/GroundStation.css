@@ -6,7 +6,7 @@
 
 .station-front-view {
   position: relative;
-  height: calc(100svh - var(--header-height));
+  height: 100svh;
   min-height: 570px;
   max-height: 950px;
   overflow: hidden;
@@ -66,23 +66,6 @@
 .station-location strong { display: block; font-size: 13px; font-weight: 700; letter-spacing: 2px; }
 .station-location div > span { display: block; margin-top: 2px; font-size: 8px; color: #b9a9c8; letter-spacing: 2px; }
 
-.station-concourse-tv { position: absolute; top: 12%; left: 36%; width: 28%; height: 28%; padding: clamp(8px, 1.3vw, 18px); overflow: hidden; border: 8px solid #131019; border-radius: 6px; color: #f1e6fb; background: linear-gradient(145deg, #3d2d4e, #23182e); box-shadow: 0 0 0 2px #6e567e, 0 0 45px #b07dde22; font-family: inherit; text-align: left; z-index: 2; }
-.station-concourse-tv:hover,
-.station-concourse-tv:focus-visible { border-color: #2e203b; outline: 2px solid #c799ee; outline-offset: 3px; }
-.station-concourse-tv { display: flex; flex-direction: column; align-items: stretch; }
-.station-tv-label,
-.station-tv-heading,
-.station-tv-education,
-.station-tv-read { flex-shrink: 0; }
-.station-concourse-tv .station-tv-bio { flex: 1; min-height: 0; }
-.station-tv-label { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; font-size: clamp(5px, 0.65vw, 9px); letter-spacing: 1px; color: #c9afde; }
-.station-tv-label i { width: 4px; height: 4px; border-radius: 50%; background: #d4a8f2; }
-.station-tv-heading { display: block; margin-bottom: 6px; color: #e2c5f8; font-size: clamp(12px, 1.8vw, 26px); font-weight: 650; letter-spacing: -0.5px; }
-.station-tv-education { display: block; margin-bottom: 8px; font-size: clamp(6px, 0.85vw, 12px); font-weight: 650; line-height: 1.5; }
-.station-tv-bio { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: clamp(6px, 0.75vw, 11px); line-height: 1.55; color: #cec3d9; }
-.station-tv-read { display: block; margin-top: auto; padding-top: 8px; font-size: clamp(5px, 0.65vw, 9px); letter-spacing: 1px; color: #c79ee5; }
-
-
 .station-walker { position: absolute; left: 50%; top: 90.79%; width: auto; height: 25%; aspect-ratio: 5 / 8; transform: translate(-50%, -100%) scale(var(--walker-scale, 1.15)); transform-origin: center bottom; color: #f1e9f9; pointer-events: none; z-index: 4; }
 .station-walker-figure { display: block; width: 100%; height: 100%; overflow: visible; }
 .station-walker-shadow { position: absolute; bottom: 0; left: 12%; width: 76%; height: 8%; border-radius: 50%; background: #08060a66; filter: blur(2px); }
@@ -118,31 +101,15 @@
 .station-hud p { font-size: 10px; line-height: 1.6; color: #c5b8d1; }
 .station-hud p > span { display: block; color: #9c87ae; }
 .station-walk-buttons { display: flex; gap: 6px; pointer-events: auto; }
-.station-walk-buttons button,
-.station-read-prompt { padding: 8px 12px; background: #211b2c; border: 1px solid #806096; border-radius: 5px; color: #e6d9f3; font-family: inherit; font-size: 16px; cursor: pointer; pointer-events: auto; }
-.station-walk-buttons button:hover,
-.station-read-prompt:hover { background: #392944; border-color: #bb8fdb; }
-.station-read-prompt { margin-left: auto; white-space: nowrap; font-size: 12px; }
-.station-read-prompt kbd { margin-left: 10px; padding: 2px 5px; border: 1px solid #a483b7; border-radius: 3px; }
-
-.station-about-dialog { position: fixed; inset: 0; margin: auto; width: min(900px, calc(100vw - 2rem)); max-height: calc(100svh - 3rem); overflow-y: auto; padding: 3.5rem 2rem 2rem; border: 2px solid #a878cc; border-radius: 12px; color: #f2edf8; background: #24202e; box-shadow: 0 30px 100px #0008; font-family: inherit; }
-.station-about-dialog::backdrop { background: #0b0715b8; backdrop-filter: blur(5px); }
-.station-dialog-kicker { margin-bottom: 1.5rem; color: #c29ade; font-size: 10px; font-weight: 650; letter-spacing: 2px; }
-.station-dialog-close { position: absolute; top: 10px; right: 14px; padding: 0 8px; border: 0; background: none; color: #e4c8f9; font-size: 28px; }
-.station-about-dialog .about-content { padding: 0; margin: 0; gap: 2rem; }
-
+.station-walk-buttons button { padding: 8px 12px; background: #211b2c; border: 1px solid #806096; border-radius: 5px; color: #e6d9f3; font-family: inherit; font-size: 16px; cursor: pointer; pointer-events: auto; }
+.station-walk-buttons button:hover { background: #392944; border-color: #bb8fdb; }
 
 @media (max-width: 640px) {
   .station-location { top: 14px; left: 14px; padding: 8px 10px; }
   .station-location strong { font-size: 11px; }
-  .station-concourse-tv { border-width: 4px; padding: 7px; }
-  .station-tv-bio { -webkit-line-clamp: 4; }
   .station-hud { inset: auto 14px 16px; flex-wrap: wrap; gap: 8px; }
   .station-hud p { order: 3; flex-basis: 100%; font-size: 9px; }
   .station-stage-hint { bottom: 18%; font-size: 9px; padding: 6px 9px; }
-  .station-about-dialog { padding: 3rem 1.25rem 1.5rem; }
-  .station-about-dialog .about-content { flex-direction: column; }
-  .station-about-dialog .circular-frame { width: 130px; height: 130px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

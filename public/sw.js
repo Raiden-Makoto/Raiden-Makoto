@@ -1,6 +1,5 @@
 // Service Worker for image caching
 const CACHE_NAME = 'raidenmakoto-images-v1';
-const IMAGE_CACHE_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
 
 // Image extensions to cache
 const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico'];
@@ -10,8 +9,8 @@ function isImage(url) {
   return IMAGE_EXTENSIONS.some(ext => url.toLowerCase().includes(ext));
 }
 
-// Install event - cache initial images
-self.addEventListener('install', (event) => {
+// Activate new versions immediately.
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 

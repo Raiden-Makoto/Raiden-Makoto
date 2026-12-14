@@ -18,17 +18,14 @@
   box-shadow: 5px 7px 0 #49375430;
 }
 
-.station-project-details .project-card { height: auto; backdrop-filter: none; transition: none; }
-.station-project-details .project-card:hover { transform: none; box-shadow: 5px 7px 0 #49375430; }
-.station-project-details .project-info { padding: 18px; background: transparent; }
-.station-project-details .project-tech { margin-bottom: 6px; color: #624478; font-size: 12px; line-height: 1.5; }
-.station-project-details .project-tech strong { color: #493156; font-synthesis: weight; }
-.station-project-details .project-info p { margin-bottom: 0; color: #493156; font-size: 13px; line-height: 1.5; }
-.station-project-details .project-info ul { margin: 0; color: #493156; font-size: 13px; line-height: 1.5; }
-.station-project-details .project-info li { color: #493156; }
-.station-project-details .demo-container { margin: 0; padding-top: 10px; }
-.station-project-details .demo-tag { padding: 5px 12px; border: 1px solid #9e84ad; border-radius: 3px; background: #624478; color: #f1e8f7; font-size: 12px; }
-.station-project-details .demo-tag:hover { background: #75538b; transform: none; }
+.project-card { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.project-info { display: flex; flex: 1; flex-direction: column; padding: 18px; text-align: left; }
+.project-tech { margin-bottom: 6px; color: #624478; font-size: 12px; font-style: italic; line-height: 1.5; }
+.project-tech strong { color: #493156; font-weight: 600; font-synthesis: weight; }
+.project-info p { color: #493156; font-size: 13px; font-style: italic; font-synthesis: style; line-height: 1.5; }
+.demo-container { padding-top: 10px; text-align: right; }
+.demo-tag { display: inline-block; padding: 5px 12px; border: 1px solid #9e84ad; border-radius: 3px; background: #624478; color: #f1e8f7; font-size: 12px; font-weight: 700; text-decoration: none; backdrop-filter: blur(10px); transition: all 0.3s ease; }
+.demo-tag:hover { background: #75538b; color: #f1e8f7; }
 
 .station-project-image {
   position: absolute;

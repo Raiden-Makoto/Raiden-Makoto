@@ -1,12 +1,23 @@
-# React + Vite
+# PersonalWebsite
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive train-station portfolio built with React and Vite.
 
-Currently, two official plugins are available:
+```sh
+npm ci
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The development server runs on port 4000. Routes include `/home`, `/concourse`,
+`/terminus`, and `/station/<project-slug>`.
 
-## Expanding the ESLint configuration
+Set `VITE_ABOUT_ME`, `VITE_EDUCATION`, `VITE_LINKEDIN_URL`, and `VITE_GITHUB_URL`
+in a local `.env` file. Project content lives in `src/data/projects.js`; publication
+PDFs and poster previews live in `src/assets/pubs`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```sh
+npm run lint
+npm test
+npm run build
+```
+
+The build writes `dist/`, including entry pages for direct station URLs.

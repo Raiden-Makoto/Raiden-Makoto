@@ -56,7 +56,6 @@
 
 .concourse-portrait img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 
-.concourse-posters .skills-grid { display: contents; }
 .concourse-posters .skill-card {
   position: absolute;
   width: 310px;
@@ -75,9 +74,11 @@
 .concourse-posters .skill-card:nth-child(1) { left: 1450px; top: 450px; }
 .concourse-posters .skill-card:nth-child(2) { left: 1880px; top: 240px; }
 .concourse-posters .skill-card:nth-child(3) { left: 2310px; top: 10px; }
-.concourse-posters .skill-card h3 { margin-bottom: 18px; color: #624478; font-size: 25px; text-align: left; }
-.concourse-posters .skill-card ul { gap: 9px; }
-.concourse-posters .skill-card li { min-height: 32px; padding: 4px 0; border: 0; border-bottom: 1px solid #9984aa44; border-radius: 0; background: transparent; color: #43324f; font-size: 16px; }
+.concourse-posters .skill-card h3 { margin-bottom: 18px; color: #624478; font-size: 25px; font-weight: 600; text-align: left; }
+.concourse-posters .skill-card ul { display: flex; flex-direction: column; gap: 9px; list-style: none; }
+.concourse-posters .skill-card li { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 4px 0; border: 0; border-bottom: 1px solid #9984aa44; border-radius: 0; background: transparent; color: #43324f; font-size: 16px; }
+.skill-icon { width: 20px; height: 20px; object-fit: contain; margin-left: 0.75rem; }
+.skill-icon-wide { width: 56px; }
 
 .concourse-location { position: absolute; top: 20px; left: 24px; display: flex; gap: 12px; align-items: center; padding: 10px 16px; border: 1px solid #b89bca; border-radius: 5px; background: #2d2138eb; color: #f0e8f7; font-size: 13px; letter-spacing: 1px; pointer-events: none; z-index: 5; }
 .concourse-location > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #a878cc; font-size: 18px; }

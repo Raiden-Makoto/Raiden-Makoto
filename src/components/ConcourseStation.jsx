@@ -179,7 +179,7 @@ function ConcourseStation({ spawn, onExit }) {
           <figure className="concourse-portrait">
             <img src="/headshot.png" alt="Max Cui" />
           </figure>
-          <Skills posters />
+          <Skills />
           <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
         </div>
         <div className="concourse-location"><span>M</span><div>CUI STATION<small>CONCOURSE / 01</small></div></div>

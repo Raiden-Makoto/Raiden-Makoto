@@ -8,7 +8,7 @@ function ProjectStationDisplay({ project, onSelectProject, canTravel, detailsOnR
   return (
     <div className="station-project-display" data-details-side={detailsOnRight ? 'right' : 'left'}>
       <section className="station-project-details" aria-label={project ? `${project.title} project details` : 'Project details'}>
-        {project ? <ProjectCard project={project} showProjectLink /> : <div className="station-project-placeholder">Project details</div>}
+        {project ? <ProjectCard project={project} /> : <div className="station-project-placeholder">Project details</div>}
       </section>
       <figure className="station-project-image">
         {project?.image

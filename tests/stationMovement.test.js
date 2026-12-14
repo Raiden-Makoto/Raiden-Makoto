@@ -7,7 +7,7 @@ test('forward input walks into the screen without moving sideways', () => {
   const { position } = advanceExplorer(start, { direction: { x: 0, depth: 1 } }, 0.05)
   assert.equal(position.x, 0)
   assert.ok(position.depth > 0)
-  assert.ok(projectExplorer(position, 'entrance').y < projectExplorer(start, 'entrance').y)
+  assert.ok(projectExplorer(position).y < projectExplorer(start).y)
 })
 
 test('walking is independent of frame rate', () => {
@@ -36,14 +36,12 @@ test('click-to-walk stops exactly at its destination', () => {
   assert.equal(result.arrived, true)
 })
 
-test('scene projection and pointer coordinates agree in both views', () => {
-  for (const scene of ['entrance', 'concourse']) {
-    const position = { x: -0.42, depth: 0.65 }
-    const screen = projectExplorer(position, scene)
-    const result = unprojectExplorer(screen.x, screen.y, scene)
-    assert.ok(Math.abs(result.x - position.x) < 0.0001)
-    assert.ok(Math.abs(result.depth - position.depth) < 0.0001)
-  }
+test('entrance projection and pointer coordinates agree', () => {
+  const position = { x: -0.42, depth: 0.65 }
+  const screen = projectExplorer(position)
+  const result = unprojectExplorer(screen.x, screen.y)
+  assert.ok(Math.abs(result.x - position.x) < 0.0001)
+  assert.ok(Math.abs(result.depth - position.depth) < 0.0001)
 })
 
 test('returning from a background tab cannot teleport the player', () => {

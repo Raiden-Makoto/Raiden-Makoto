@@ -9,32 +9,8 @@ export const projects = [
     image: "hikarilm.svg",
     projectUrl: "https://github.com/Raiden-Makoto/HikariLM",
     demoAvailable: false,
-    isFeatured: true,
     releaseDate: "2026-10-29",
   },
-  /*{
-    title: "Paimon.AI",
-    description: `Your Genshin Impact theorycrafting AI chatbot with Retrieval-Augmented Generation.
-    Not affiliated with, endorsed by, or connected to HoYoverse / miHoYo / Cognosphere`,
-    technologies: ["PyTorch", "Gradio"],
-    image: "paimonai.png",
-    projectUrl: "https://42cummer-paimon-ai.hf.space/",
-    demoAvailable: true,
-    isFeatured: true,
-    releaseDate: "2026-07-06",
-  },*/
-  /*{
-    title: "Maps for Transit",
-    description: `A map-based transit trip planner for Metro Vancouver (TransLink). Search places,
-    plan multi-leg journeys, and follow live directions on an interactive map — with GTFS-Realtime departures,
-    service alerts, and live vehicle tracking. Also includes an AI planner that builds a full day-out itinerary from a set of places.`,
-    technologies: ["React", "TypeScript", "Express", "Node.js", "Vite"],
-    image: "R9566.jpg",
-    projectUrl: "https://my-transit-app-beryl.vercel.app/",
-    demoAvailable: true,
-    releaseDate: "2026-06-20",
-    isFeatured: true
-  },*/
   {
     title: "sherLock - GenAI Genesis 26",
     description: `A Multimodal agentic system that proactively stops financial
@@ -45,7 +21,6 @@ export const projects = [
     projectUrl: "https://youtu.be/yn6imJyccLo",
     demoAvailable: true,
     releaseDate: "2026-03-15",
-    isFeatured: true
   },
   {
     title: "QwenInferenceEngine",
@@ -59,7 +34,6 @@ export const projects = [
     projectUrl: "https://github.com/Raiden-Makoto/QwenInferenceEngine",
     demoAvailable: false,
     releaseDate: "2026-02-17",
-    isFeatured: true
   },
   {
     title: "WheresMyBus 2.0",
@@ -69,21 +43,8 @@ export const projects = [
     image: "900express.png",
     projectUrl: "https://wheresmybus.vercel.app/",
     demoAvailable: true,
-    isFeatured: true,
     releaseDate: "2026-01-11",
   },
-  /*{
-    title: "ErasLang",
-    description: `A Taylor Swift-themed esoteric language mapping lyrics to low-level integer logic. Features a React IDE with autocomplete, 
-    a custom glassmorphism UI with album-themed backgrounds, and a Vercel API bridge connecting to a Python transpiler. 
-    All code is transpiled to Python and executed in a sandboxed environment.`,
-    technologies: ["Python", "React.js", "FastAPI", "Monaco Editor"],
-    image: "eraslang.png",
-    projectUrl: "https://eras-lang-ide.vercel.app/",
-    demoAvailable: true,
-    releaseDate: "2026-01-07",
-    isFeatured: true
-  },*/
   {
     title: "BroteinShake",
     description: `A Dockerized protein design platform (Gradio 5.x) bridging the gap between generative sequence design (ProteinMPNN) 
@@ -94,19 +55,7 @@ export const projects = [
     demoAvailable: true,
     projectUrl: "https://42cummer-broteinshake.hf.space/",
     releaseDate: "2026-01-04",
-    isFeatured: true
   },
-  /*{
-    title: "Genshinfy",
-    description: `Created a machine learning pipeline for neural style transfer and image-similarity matching using DINOv2 and Faiss.
-    Implemented a Gradio application to generate anime-style avatars from user headshots.`,
-    technologies: ["Transformers", "PyTorch", "Gradio", "DinoVision"],
-    image: "genshinfy.png",
-    projectUrl: "https://42cummer-genshinfyv2.hf.space/",
-    demoAvailable: true,
-    releaseDate: "2025-04-15",
-    isFeatured: false
-  },*/
   {
     title: "QNetGAN (v3)",
     description: `Designed a hybrid quantum-classical graph generative adversarial network (QNetGAN) for small molecule synthesis.

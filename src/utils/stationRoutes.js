@@ -9,6 +9,14 @@ export const STATION_ROUTES = {
   station: { scene: 'station', path: '/station', spawn: TERMINUS.spawn, stationName: 'Station' },
 }
 
+export const TERMINUS_DESTINATION = 'Terminus'
+
+export function journeyStationPath(journey) {
+  return journey.destination === TERMINUS_DESTINATION
+    ? STATION_ROUTES.terminus.path
+    : projectStationPath({ title: journey.destination })
+}
+
 export function projectStationPath(project) {
   const slug = project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   return `/station/${slug}`
@@ -23,8 +31,8 @@ export const PROJECT_STATION_ROUTES = projects.map((project) => ({
 
 export function stationJourneyForRoute(route, state) {
   const journey = state?.stationJourney
-  if (route.scene !== 'station' || !journey?.destination || !journey.passenger) return null
-  if (projectStationPath({ title: journey.destination }) !== route.path) return null
+  if (!['station', 'terminus'].includes(route.scene) || !journey?.destination || !journey.passenger) return null
+  if (journeyStationPath(journey) !== route.path) return null
   return journey
 }
 

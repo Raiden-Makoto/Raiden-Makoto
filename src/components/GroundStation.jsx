@@ -9,7 +9,7 @@ import StationPosts from './StationPosts'
 import HangingTV from './HangingTV'
 import { advanceExplorer, projectExplorer, unprojectExplorer } from '../utils/stationMovement'
 import useStationRoute from '../hooks/useStationRoute'
-import { projectStationPath } from '../utils/stationRoutes'
+import { journeyStationPath } from '../utils/stationRoutes'
 import './GroundStation.css'
 
 const ABOUT_TV_ENABLED = false
@@ -258,7 +258,7 @@ function GroundStation() {
   }, [navigate, backToEntrance])
   const exitTerminus = useCallback(() => navigate('concourse'), [navigate])
   const travelToProject = useCallback((nextJourney) => {
-    navigate(projectStationPath({ title: nextJourney.destination }), false, { stationJourney: nextJourney })
+    navigate(journeyStationPath(nextJourney), false, { stationJourney: nextJourney })
   }, [navigate])
 
   return (

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TERMINUS } from '../src/utils/terminusMovement.js'
-import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
+import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, returnTrainDirections, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
 
 test('door positions are symmetric along the carriage and at opposite-direction stops', () => {
   assert.equal(TRAIN.doorCenters.length, 2)
@@ -134,6 +134,33 @@ test('departure closes the sliding doors while the train stays stopped', () => {
   assert.equal(closed.doors, 0)
   assert.equal(closed.x, stopX)
   assert.equal(closed.blackout, 0)
+})
+
+test('an exit train can reverse after arrival without jumping, and clears the platform at every width', () => {
+  for (const width of [TERMINUS.width, 2200, 3200]) {
+    for (const lastDeparture of [-1, 1]) {
+      const { arrivalDirection, direction } = returnTrainDirections(lastDeparture)
+      assert.equal(arrivalDirection, -lastDeparture)
+      assert.equal(direction, lastDeparture)
+      const readyAt = TRAIN.arrivalDelay + TRAIN.arrivalDuration + TRAIN.stopPause + TRAIN.doorDuration
+      const start = terminusTrainPose(TRAIN.arrivalDelay, width, { direction: arrivalDirection })
+      const ready = terminusTrainPose(readyAt, width, { direction: arrivalDirection })
+      assert.equal(Math.sign(ready.x - start.x), arrivalDirection)
+      const options = { direction, stopDirection: arrivalDirection }
+      const departureStart = TRAIN.doorDuration + TRAIN.departurePause
+      for (const elapsed of [0, TRAIN.doorDuration / 2, departureStart]) {
+        assert.equal(terminusTrainDeparturePose(elapsed, width, options).x, ready.x)
+      }
+      let previous = ready.x
+      for (let elapsed = 100; elapsed <= TRAIN.departureDuration; elapsed += 100) {
+        const pose = terminusTrainDeparturePose(departureStart + elapsed, width, options)
+        assert.equal(Math.sign(pose.x - previous), lastDeparture)
+        assert.equal(pose.doors, 0)
+        previous = pose.x
+      }
+      assert.ok(lastDeparture === -1 ? previous + TRAIN.length < 0 : previous > width)
+    }
+  }
 })
 
 test('the train drives right only after the doors close and leaves the station completely', () => {

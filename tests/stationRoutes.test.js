@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PROJECT_STATION_ROUTES, STATION_ROUTES, projectStationPath, stationJourneyForRoute, stationRouteForPath } from '../src/utils/stationRoutes.js'
+import { PROJECT_STATION_ROUTES, STATION_ROUTES, TERMINUS_DESTINATION, journeyStationPath, projectStationPath, stationJourneyForRoute, stationRouteForPath } from '../src/utils/stationRoutes.js'
 import { advanceExplorer } from '../src/utils/stationMovement.js'
 import { CONCOURSE, stepConcourseWalk } from '../src/utils/concourseMovement.js'
 
@@ -60,6 +60,17 @@ test('concourse respawns on the left of the lower floor', () => {
   assert.ok(route.spawn.x > 70 && route.spawn.x < CONCOURSE.stairStart.x)
   assert.equal(route.spawn.y, CONCOURSE.floorY)
   assert.equal(stepConcourseWalk(route.spawn.x, {}, 0).x, route.spawn.x)
+})
+
+test('End Ride journeys arrive aboard at the terminus and cannot attach to a project station', () => {
+  const journey = { destination: TERMINUS_DESTINATION, direction: -1, passenger: { doorCenter: 460, height: 222.3, feetY: 306 } }
+  assert.equal(journeyStationPath(journey), '/terminus')
+  assert.equal(stationJourneyForRoute(STATION_ROUTES.terminus, { stationJourney: journey }), journey)
+  for (const route of PROJECT_STATION_ROUTES) {
+    assert.equal(stationJourneyForRoute(route, { stationJourney: journey }), null)
+    assert.equal(journeyStationPath({ destination: route.project.title }), route.path)
+  }
+  assert.equal(stationJourneyForRoute(STATION_ROUTES.concourse, { stationJourney: journey }), null)
 })
 
 test('walking from the home spawn reaches the entrance transition', () => {

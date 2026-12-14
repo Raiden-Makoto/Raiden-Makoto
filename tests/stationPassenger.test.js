@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { build } from 'esbuild'
 import { TERMINUS } from '../src/utils/terminusMovement.js'
 import { TERMINUS_TRAIN, terminusTrainArrivalPose, terminusTrainDoors, terminusTrainStopX } from '../src/utils/terminusTrain.js'
+import { journeyStationPath, TERMINUS_DESTINATION } from '../src/utils/stationRoutes.js'
 
 // Exercise the real station controller with deterministic frames and captured hooks.
 const hookSource = `
@@ -71,13 +72,18 @@ function visit(node, callback) {
   visit(node.props.children, callback)
 }
 
-function stationHarness(direction, passenger = null) {
+function stationHarness(direction, passenger = null, { variant = 'station' } = {}) {
   hooks.reset()
   const frames = new Map()
+  const timers = new Map()
+  const journeys = []
+  const windowEvents = {}
+  let exits = 0
   let frameId = 0
   let time = 0
   let tree
   let trainProps
+  let trainKey
   const dom = {}
   const originalWindow = globalThis.window
   const originalDocument = globalThis.document
@@ -85,13 +91,18 @@ function stationHarness(direction, passenger = null) {
     matchMedia: () => ({ matches: false }),
     requestAnimationFrame: (callback) => { frames.set(++frameId, callback); return frameId },
     cancelAnimationFrame: (id) => frames.delete(id),
-    addEventListener() {}, removeEventListener() {}, setTimeout, clearTimeout,
+    addEventListener(name, callback) { windowEvents[name] = callback },
+    removeEventListener(name) { delete windowEvents[name] },
+    setTimeout: (callback) => { timers.set(++frameId, callback); return frameId },
+    clearTimeout: (id) => timers.delete(id),
   }
   globalThis.document = { body: { style: { overflow: '' } } }
   const props = {
-    spawn: TERMINUS.spawn, variant: 'station', stationName: 'QwenInferenceEngine Station',
+    spawn: TERMINUS.spawn, variant, stationName: variant === 'terminus' ? 'Cui Station' : 'QwenInferenceEngine Station',
     project: { title: 'QwenInferenceEngine' },
-    arrivalJourney: passenger ? { destination: 'QwenInferenceEngine', direction, passenger } : null,
+    arrivalJourney: passenger ? { destination: variant === 'terminus' ? TERMINUS_DESTINATION : 'QwenInferenceEngine', direction, passenger } : null,
+    onTravel: (journey) => journeys.push(journey),
+    onExit: () => { exits++ },
   }
   function render() {
     do {
@@ -100,16 +111,20 @@ function stationHarness(direction, passenger = null) {
       visit(tree, (node) => {
         if (node.props.controllerRef) {
           trainProps = node.props
-          node.props.controllerRef.current ??= {
-            phase: 'open', direction, x: terminusTrainStopX(TERMINUS.width, direction),
-            doors: terminusTrainDoors(TERMINUS.width, direction), unlockAudio() {},
+          if (node.key !== trainKey) {
+            trainKey = node.key
+            const travelDirection = node.props.arrivalDirection ?? node.props.direction
+            node.props.controllerRef.current = {
+              phase: 'open', direction: travelDirection, departureDirection: node.props.direction, x: terminusTrainStopX(TERMINUS.width, travelDirection),
+              doors: terminusTrainDoors(TERMINUS.width, travelDirection), unlockAudio() {},
+            }
           }
         }
         if (typeof node.type !== 'string' || !node.props.ref || node.props.ref.current) return
         const element = {
           style: { setProperty(name, value) { this[name] = value } }, dataset: {}, events: {},
           clientWidth: TERMINUS.width, clientHeight: TERMINUS.height, offsetHeight: 285,
-          open: false, focus() {}, contains: () => true,
+          open: false, focus() {}, contains: (target) => Boolean(target),
           addEventListener(name, callback) { this.events[name] = callback }, removeEventListener() {},
           getBoundingClientRect: () => ({ left: 0, top: 0 }),
         }
@@ -134,9 +149,31 @@ function stationHarness(direction, passenger = null) {
     })
   }
   render()
+  const findButton = (label) => {
+    let button
+    visit(tree, (node) => { if (node.type === 'button' && node.props.children === label) button = node })
+    return button
+  }
+  function advanceFrames(count) {
+    for (let i = 0; i < count; i++) {
+      time += [16, 33, 17, 48][i % 4]
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((callback) => callback(time))
+      if (hooks.store.dirty) render()
+      checkCharacter()
+    }
+  }
   return {
-    dom, render, checkCharacter,
+    dom, render, checkCharacter, advanceFrames,
+    blur() { windowEvents.blur?.(); render() },
+    focusOut() { dom['terminus-viewport'].events.focusout({ relatedTarget: null }); render() },
+    journeys,
+    get exits() { return exits },
+    get endRideButton() { return findButton('End Ride') },
+    get exitButton() { return findButton('EXIT') },
     get train() { return trainProps },
+    get serviceKey() { return trainKey },
     get rider() { return hooks.store.states[3] },
     get passenger() { return hooks.store.states[4] },
     select() {
@@ -145,19 +182,17 @@ function stationHarness(direction, passenger = null) {
       })
       render()
     },
-    openDoors() { trainProps.onPhaseChange('open'); render() },
+    setTrainPhase(phase) { trainProps.controllerRef.current.phase = phase; trainProps.onPhaseChange(phase); render() },
+    openDoors() { this.setTrainPhase('open') },
+    endRide() { const button = findButton('End Ride'); assert.equal(button.props.disabled, false); button.props.onClick(); render() },
+    finishTrain() { this.setTrainPhase('gone'); for (const callback of timers.values()) callback(); timers.clear() },
     board() {
       visit(tree, (node) => { if (node.props.className === 'terminus-board-button') node.props.onClick() })
       render()
     },
     advanceUntil(state) {
       for (let i = 0; i < 300 && hooks.store.states[3] !== state; i++) {
-        time += [16, 33, 17, 48][i % 4]
-        const pending = [...frames.values()]
-        frames.clear()
-        pending.forEach((callback) => callback(time))
-        if (hooks.store.dirty) render()
-        checkCharacter()
+        advanceFrames(1)
       }
       assert.equal(hooks.store.states[3], state)
     },
@@ -174,6 +209,8 @@ test('train door overlay contains no replacement character', () => {
   assert.ok(markup.includes('terminus-train-front'))
   assert.equal((markup.match(/data-door-leaf=/g) || []).length, 4)
   assert.ok(!markup.includes('station-walker-figure'))
+  assert.ok(!markup.includes('<mask'))
+  assert.ok(markup.includes('fill-rule="evenodd"'))
 })
 
 for (const direction of [-1, 1]) {
@@ -213,5 +250,138 @@ for (const direction of [-1, 1]) {
       assert.equal(destination.dom['station-walker'].style.transform, standing)
       destination.checkCharacter()
     } finally { destination.cleanup() }
+  })
+}
+
+test('End Ride immediately summons a leftbound return train when the platform is clear', () => {
+  const station = stationHarness(-1)
+  try {
+    assert.equal(station.endRideButton.props.disabled, false)
+    station.endRide()
+    assert.equal(station.train.destination, TERMINUS_DESTINATION)
+    assert.equal(station.train.direction, -1)
+    assert.equal(station.endRideButton.props.disabled, true)
+    assert.equal(station.rider, 'platform')
+    assert.deepEqual(station.journeys, [])
+  } finally { station.cleanup() }
+})
+
+test('End Ride queues behind the departing train, then returns the passenger to an accessible terminus', () => {
+  const visitor = { doorCenter: 1260, height: 222.3, feetY: 306 }
+  const station = stationHarness(1, visitor)
+  let journey
+  try {
+    assert.equal(station.endRideButton.props.disabled, true)
+    station.openDoors()
+    station.dom['terminus-viewport'].events.keydown({ key: 's', preventDefault() {} })
+    station.render()
+    station.advanceUntil('platform')
+    station.setTrainPhase('closing')
+    const leaving = station.serviceKey
+    station.endRide()
+    assert.equal(station.endRideButton.props.disabled, true)
+    assert.equal(station.serviceKey, leaving, 'Do not replace a visible train while it is still leaving')
+    assert.equal(station.train.leaveEmpty, true)
+    station.finishTrain()
+    assert.equal(station.train.destination, TERMINUS_DESTINATION)
+    assert.equal(station.train.direction, 1)
+    assert.equal(station.train.arrivalDirection, -1)
+    assert.equal(station.train.arrivalMode, false)
+    assert.deepEqual(station.journeys, [], 'Summoning a train must not navigate before boarding and departure')
+    station.openDoors()
+    station.board()
+    station.advanceUntil('boarded')
+    station.finishTrain()
+    assert.equal(station.journeys.length, 1)
+    journey = station.journeys[0]
+    assert.equal(journeyStationPath(journey), '/terminus')
+    assert.equal(journey.direction, 1)
+  } finally { station.cleanup() }
+
+  const terminus = stationHarness(journey.direction, journey.passenger, { variant: 'terminus' })
+  try {
+    assert.equal(terminus.endRideButton, undefined)
+    assert.equal(terminus.exitButton.props.disabled, true)
+    terminus.openDoors()
+    terminus.dom['terminus-viewport'].events.keydown({ key: 'ArrowDown', preventDefault() {} })
+    terminus.render()
+    terminus.advanceUntil('platform')
+    terminus.checkCharacter()
+    assert.equal(terminus.train.leaveEmpty, true)
+    assert.equal(terminus.exitButton.props.disabled, false)
+    terminus.exitButton.props.onClick()
+    assert.equal(terminus.exits, 1)
+  } finally { terminus.cleanup() }
+})
+
+test('blur and focus changes never cancel or snap a character during a door crossing', () => {
+  const station = stationHarness(1)
+  let passenger
+  try {
+    station.select()
+    station.openDoors()
+    station.board()
+    station.advanceFrames(45)
+    assert.equal(station.rider, 'boarding')
+    const before = station.dom['station-walker'].style.transform
+    station.blur()
+    station.focusOut()
+    assert.equal(station.rider, 'boarding')
+    assert.equal(station.dom['station-walker'].style.transform, before)
+    station.advanceUntil('boarded')
+    passenger = station.passenger
+  } finally { station.cleanup() }
+
+  const destination = stationHarness(1, passenger)
+  try {
+    destination.openDoors()
+    destination.dom['terminus-viewport'].events.keydown({ key: 's', preventDefault() {} })
+    destination.render()
+    destination.advanceFrames(15)
+    assert.equal(destination.rider, 'disembarking')
+    const before = destination.dom['station-walker'].style.transform
+    destination.blur()
+    destination.focusOut()
+    assert.equal(destination.rider, 'disembarking')
+    assert.equal(destination.dom['station-walker'].style.transform, before)
+    destination.advanceUntil('platform')
+    assert.equal(destination.dom['station-walker'].dataset.gait, 'depth', 'Keep the same pose at rest after disembarking')
+    destination.checkCharacter()
+  } finally { destination.cleanup() }
+})
+
+for (const lastDeparture of [-1, 1]) {
+  test(`End Ride returns from the side of the last ${lastDeparture === -1 ? 'leftbound' : 'rightbound'} departure, then reverses`, () => {
+    const visitor = { doorCenter: 1260, height: 222.3, feetY: 306 }
+    const station = stationHarness(lastDeparture, visitor)
+    try {
+      station.openDoors()
+      station.dom['terminus-viewport'].events.keydown({ key: 's', preventDefault() {} })
+      station.render()
+      station.advanceUntil('platform')
+      if (lastDeparture === -1) {
+        // Exercise a request queued while the previous leftbound train is still leaving.
+        station.setTrainPhase('departing')
+        station.endRide()
+        station.finishTrain()
+      } else {
+        // Exercise a request made after the previous train has already cleared the station.
+        station.finishTrain()
+        station.endRide()
+      }
+      assert.equal(station.train.arrivalDirection, -lastDeparture)
+      assert.equal(station.train.direction, lastDeparture)
+      assert.equal(station.train.controllerRef.current.direction, -lastDeparture)
+      assert.equal(station.train.controllerRef.current.departureDirection, lastDeparture)
+      station.openDoors()
+      station.board()
+      station.advanceUntil('boarded')
+      const doorwayX = terminusTrainStopX(TERMINUS.width, -lastDeparture) + station.passenger.doorCenter
+      assert.ok(station.dom['station-walker'].style.transform.startsWith(`translate3d(${doorwayX}px, 646px, 0)`))
+      station.finishTrain()
+      assert.equal(station.journeys[0].direction, lastDeparture)
+      assert.equal(journeyStationPath(station.journeys[0]), '/terminus')
+      station.checkCharacter()
+    } finally { station.cleanup() }
   })
 }

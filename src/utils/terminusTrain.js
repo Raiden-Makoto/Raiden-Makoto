@@ -22,6 +22,11 @@ export const TERMINUS_TRAIN = {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
+export function returnTrainDirections(lastDepartureDirection = -1) {
+  const direction = lastDepartureDirection === 1 ? 1 : -1
+  return { arrivalDirection: -direction, direction }
+}
+
 export function terminusTrainStopX(worldWidth = TERMINUS.width, direction = 1) {
   return direction === -1 ? 70 : worldWidth - 70 - TERMINUS_TRAIN.length
 }
@@ -53,14 +58,15 @@ export function terminusTrainArrivalPose(elapsed, worldWidth = TERMINUS.width, {
   }
 }
 
-export function terminusTrainDeparturePose(elapsed, worldWidth = TERMINUS.width, { empty = false, direction = 1 } = {}) {
+export function terminusTrainDeparturePose(elapsed, worldWidth = TERMINUS.width, { empty = false, direction = 1, stopDirection = direction } = {}) {
   const train = TERMINUS_TRAIN
   const closed = clamp(elapsed / train.doorDuration, 0, 1)
   const departureStart = train.doorDuration + train.departurePause
   const travel = clamp((elapsed - departureStart) / train.departureDuration, 0, 1)
-  const stopX = terminusTrainStopX(worldWidth, direction)
+  const stopX = terminusTrainStopX(worldWidth, stopDirection)
+  const distance = direction === -1 ? stopX + train.length + 120 : worldWidth + 120 - stopX
   return {
-    x: stopX + direction * (train.length + 190) * travel ** 2,
+    x: stopX + direction * distance * travel ** 2,
     doors: 1 - closed,
     blackout: empty ? 0 : travel,
     phase: closed < 1 ? 'closing' : elapsed < departureStart ? 'ready' : travel < 1 ? 'departing' : 'gone',

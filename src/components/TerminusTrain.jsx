@@ -1,10 +1,52 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import StationCharacter from './StationCharacter'
 import doorChimeUrl from '../assets/sounds/doorchime.wav'
 import { TERMINUS_TRAIN, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX } from '../utils/terminusTrain'
 
-function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null, arrivalMode = false, onTransitFrame, leaveEmpty = false, direction = 1 }) {
+function TrainDoors({ id, train, floor }) {
+  return (
+    <svg viewBox={`0 0 ${train.length} ${train.height}`} aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-front-body`} x2="0" y2="1"><stop stopColor="#ece8ef" /><stop offset="0.15" stopColor="#bcb5c5" /><stop offset="0.53" stopColor="#d6d0de" /><stop offset="1" stopColor="#786b85" /></linearGradient>
+        <linearGradient id={`${id}-front-glass`} x2="1" y2="1"><stop stopColor="#21182e" /><stop offset="0.6" stopColor="#4e3c60" /><stop offset="1" stopColor="#2b2038" /></linearGradient>
+        {train.doorCenters.map((center, index) => <clipPath key={center} id={`${id}-front-door-${index}`}><rect x={center - train.doorWidth / 2} y={train.doorTop} width={train.doorWidth} height={floor - train.doorTop} /></clipPath>)}
+        {train.doorCenters.flatMap((center, index) => [-1, 1].map((side) => {
+          const x = side === -1 ? center - train.doorWidth / 2 : center
+          return (
+            <mask key={`${center}-${side}`} id={`${id}-door-window-${index}-${side}`} maskUnits="userSpaceOnUse" x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop}>
+              <rect x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop} fill="#fff" />
+              <rect x={x + 10} y={train.doorTop + 22} width={train.doorWidth / 2 - 20} height="147" rx="8" fill="#000" />
+            </mask>
+          )
+        }))}
+      </defs>
+      {train.doorCenters.map((center, index) => {
+        const left = center - train.doorWidth / 2
+        return (
+          <g key={center}>
+            <g clipPath={`url(#${id}-front-door-${index})`}>
+              {[-1, 1].map((side) => {
+                const x = side === -1 ? left : center
+                return (
+                  <g key={side} data-door-leaf={side}>
+                    <rect x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop} fill={`url(#${id}-front-body)`} stroke="#766781" strokeWidth="2" mask={`url(#${id}-door-window-${index}-${side})`} />
+                    <rect x={x + 10} y={train.doorTop + 22} width={train.doorWidth / 2 - 20} height="147" rx="8" fill={`url(#${id}-front-glass)`} fillOpacity="0.6" stroke="#695c76" strokeWidth="3" />
+                    <path d={`M${x} 214h${train.doorWidth / 2}v32H${x}Z`} fill="#775094" />
+                    <path d={`M${side === -1 ? center - 8 : center + 8} 234v38`} stroke="#e9dfef" strokeWidth="3" />
+                  </g>
+                )
+              })}
+            </g>
+            <path d={`M${left - 2} ${floor}h${train.doorWidth + 4}`} stroke="#ddd2e6" strokeWidth="4" />
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, arrivalMode = false, onTransitFrame, leaveEmpty = false, direction = 1 }) {
   const trainRef = useRef(null)
+  const doorsRef = useRef(null)
   const [phase, setPhase] = useState(arrivalMode ? 'arriving' : 'waiting')
   const [worldWidth, setWorldWidth] = useState(null)
   const id = useId()
@@ -13,16 +55,20 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
 
   useEffect(() => {
     const element = trainRef.current
-    const leaves = element.querySelectorAll('[data-door-leaf]')
+    const doorsElement = doorsRef.current
+    const leaves = doorsElement.querySelectorAll('[data-door-leaf]')
     let width = element.parentElement.clientWidth
     setWorldWidth(width)
     let frame = null
+    let arrivalTimer = null
     const arrivalStartedAt = performance.now()
     let departureStartedAt = null
     let departureRequested = false
     let departingEmpty = false
     let active = true
     let currentPhase = arrivalMode ? 'arriving' : 'waiting'
+    let paintedX = null
+    let paintedDoors = null
     let audioSource = null
     const abort = new AbortController()
     const AudioContextClass = window.AudioContext || window.webkitAudioContext
@@ -46,11 +92,17 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
       return departureRequested ? { ...pose, phase: 'chiming' } : pose
     }
     const paint = (pose) => {
-      element.style.transform = `translateX(${pose.x}px)`
-      leaves.forEach((leaf) => leaf.setAttribute('transform', `translate(${Number(leaf.dataset.doorLeaf) * pose.doors * train.doorWidth / 2} 0)`))
+      if (pose.x !== paintedX) {
+        element.style.transform = `translate3d(${pose.x}px, 0, 0)`
+        doorsElement.style.transform = element.style.transform
+        paintedX = pose.x
+      }
+      if (pose.doors !== paintedDoors) {
+        leaves.forEach((leaf) => leaf.setAttribute('transform', `translate(${Number(leaf.dataset.doorLeaf) * pose.doors * train.doorWidth / 2} 0)`))
+        paintedDoors = pose.doors
+      }
       controller.phase = pose.phase
       controller.x = pose.x
-      controller.doors = terminusTrainDoors(width, direction)
       onTransitFrame?.(pose)
       if (pose.phase !== currentPhase) {
         currentPhase = pose.phase
@@ -59,14 +111,15 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
       }
     }
     const tick = (time) => {
+      frame = null
       const pose = poseAt(time)
       paint(pose)
-      frame = ['open', 'gone', 'chiming'].includes(pose.phase) ? null : window.requestAnimationFrame(tick)
+      if (!['open', 'gone', 'chiming'].includes(pose.phase)) frame = window.requestAnimationFrame(tick)
     }
     const closeDoors = () => {
       if (!active || departureStartedAt !== null) return
       departureStartedAt = performance.now()
-      frame = window.requestAnimationFrame(tick)
+      if (frame === null) frame = window.requestAnimationFrame(tick)
     }
     controller.unlockAudio = () => {
       // Resume during the boarding gesture; playback starts only after boarding finishes.
@@ -102,15 +155,21 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
     const resize = () => {
       width = element.parentElement.clientWidth
       setWorldWidth(width)
+      controller.doors = terminusTrainDoors(width, direction)
       paint(poseAt(performance.now()))
     }
     paint(poseAt(performance.now()))
-    frame = window.requestAnimationFrame(tick)
+    if (arrivalMode) frame = window.requestAnimationFrame(tick)
+    else arrivalTimer = window.setTimeout(() => {
+      arrivalTimer = null
+      frame = window.requestAnimationFrame(tick)
+    }, train.arrivalDelay)
     const resizeObserver = new ResizeObserver(resize)
     resizeObserver.observe(element.parentElement)
     return () => {
       active = false
       abort.abort()
+      if (arrivalTimer !== null) window.clearTimeout(arrivalTimer)
       if (frame !== null) window.cancelAnimationFrame(frame)
       if (audioSource) { audioSource.onended = null; audioSource.stop() }
       if (audioContext) audioContext.close().catch(() => {})
@@ -126,6 +185,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
   }, [arrivalMode, boarded, controllerRef, leaveEmpty])
 
   return (
+    <>
     <div className="terminus-train" ref={trainRef} style={{ top: train.roofY, width: train.length, height: train.height }} data-phase={phase}>
       <svg viewBox={`0 0 ${train.length} ${train.height}`} role="img" aria-label={`Train to ${destination} station`}>
         <defs>
@@ -133,30 +193,21 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
           <linearGradient id={`${id}-glass`} x2="1" y2="1"><stop stopColor="#21182e" /><stop offset="0.6" stopColor="#4e3c60" /><stop offset="1" stopColor="#2b2038" /></linearGradient>
           <linearGradient id={`${id}-interior`} x2="0" y2="1"><stop stopColor="#c9c1d2" /><stop offset="0.5" stopColor="#aaa0b6" /><stop offset="1" stopColor="#82768f" /></linearGradient>
           {train.doorCenters.map((center, index) => <clipPath key={center} id={`${id}-door-${index}`}><rect x={center - train.doorWidth / 2} y={train.doorTop} width={train.doorWidth} height={floor - train.doorTop} /></clipPath>)}
-          {train.doorCenters.flatMap((center, index) => [-1, 1].map((side) => {
-            const x = side === -1 ? center - train.doorWidth / 2 : center
-            return (
-              <mask key={`${center}-${side}`} id={`${id}-door-window-${index}-${side}`} maskUnits="userSpaceOnUse" x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop}>
-                <rect x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop} fill="#fff" />
-                <rect x={x + 10} y={train.doorTop + 22} width={train.doorWidth / 2 - 20} height="147" rx="8" fill="#000" />
-              </mask>
-            )
-          }))}
         </defs>
-        <path d="M150 10H2370Q2460 10 2490 80L2514 177V335Q2514 363 2485 363H35Q6 363 6 335V177L30 80Q60 10 150 10Z" fill={`url(#${id}-body)`} stroke="#5e506c" strokeWidth="4" />
-        <path d="M56 61Q93 18 168 18H2352q75 0 112 43" fill="none" stroke="#fbf7ff" strokeWidth="5" />
-        <path d="M22 214H2498v32H22Z" fill="#775094" />
-        <path d="M22 214H2498" stroke="#b895d4" strokeWidth="5" />
-        <path d="M22 279H2498M22 300H2498" stroke="#aaa0b5" strokeWidth="2" />
+        <path d={`M150 10H${train.length - 150}Q${train.length - 60} 10 ${train.length - 30} 80L${train.length - 6} 177V335Q${train.length - 6} 363 ${train.length - 35} 363H35Q6 363 6 335V177L30 80Q60 10 150 10Z`} fill={`url(#${id}-body)`} stroke="#5e506c" strokeWidth="4" />
+        <path d={`M56 61Q93 18 168 18H${train.length - 168}q75 0 112 43`} fill="none" stroke="#fbf7ff" strokeWidth="5" />
+        <path d={`M22 214H${train.length - 22}v32H22Z`} fill="#775094" />
+        <path d={`M22 214H${train.length - 22}`} stroke="#b895d4" strokeWidth="5" />
+        <path d={`M22 279H${train.length - 22}M22 300H${train.length - 22}`} stroke="#aaa0b5" strokeWidth="2" />
         {[-1, 1].map((side) => (
           <g key={side} transform={side === -1 ? `translate(${train.length} 0) scale(-1 1)` : undefined}>
-            {[{ x: 192, width: 145 }, { x: 583, width: 250 }, { x: 887, width: 250 }].map(({ x, width }) => (
+            {[{ x: 192, width: 145 }, { x: 583, width: 250 }].map(({ x, width }) => (
               <g key={x}>
                 <rect x={x} y="66" width={width} height="132" rx="12" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
                 <path d={`M${x + 16} 81h${width - 36}l-50 99h-${width - 70}Z`} fill="#d6bfec" opacity="0.1" />
               </g>
             ))}
-            <path d="M2368 66h64q28 8 44 57l8 75h-116Z" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
+            <path d="M152 66H88q-28 8-44 57l-8 75h116Z" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
           </g>
         ))}
         {[240, train.length - 240].map((x) => (
@@ -165,7 +216,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
             <text x={x} y="268" fill="#574365" fontSize="20">01</text>
           </g>
         ))}
-        <rect x="2475" y="220" width="23" height="14" rx="4" fill={direction === -1 ? '#bd3c4e' : '#f6f0de'} stroke="#81758b" strokeWidth="2" />
+        <rect x={train.length - 45} y="220" width="23" height="14" rx="4" fill={direction === -1 ? '#bd3c4e' : '#f6f0de'} stroke="#81758b" strokeWidth="2" />
         <rect x="22" y="220" width="23" height="14" rx="4" fill={direction === -1 ? '#f6f0de' : '#bd3c4e'} stroke="#81758b" strokeWidth="2" />
         {train.doorCenters.map((center, index) => {
           const left = center - train.doorWidth / 2
@@ -197,24 +248,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
                   <path d={`M${left} ${floor}L${backLeft} ${backFloor}H${backRight}L${left + train.doorWidth} ${floor}Z`} fill="#66596f" />
                   <path d={`M${backLeft} ${backFloor}H${backRight}M${left + 10} ${train.doorTop + 18}V${floor - 16}M${left + train.doorWidth - 10} ${train.doorTop + 18}V${floor - 16}`} fill="none" stroke="#bbadca" strokeWidth="3" />
                 </g>
-                {passenger && Math.abs(passenger.doorCenter - center) < 1 && (
-                  <g className="terminus-train-passenger" transform={`translate(${center - 25 * passenger.height / 80} ${passenger.feetY - 75.75 * passenger.height / 80}) scale(${passenger.height / 80})`}>
-                    <StationCharacter width={50} height={80} />
-                  </g>
-                )}
-                {[-1, 1].map((side) => {
-                  const x = side === -1 ? left : center
-                  return (
-                    <g key={side} data-door-leaf={side}>
-                      <rect x={x} y={train.doorTop} width={train.doorWidth / 2} height={floor - train.doorTop} fill={`url(#${id}-body)`} stroke="#766781" strokeWidth="2" mask={`url(#${id}-door-window-${index}-${side})`} />
-                      <rect x={x + 10} y={train.doorTop + 22} width={train.doorWidth / 2 - 20} height="147" rx="8" fill={`url(#${id}-glass)`} fillOpacity="0.6" stroke="#695c76" strokeWidth="3" />
-                      <path d={`M${x} 214h${train.doorWidth / 2}v32H${x}Z`} fill="#775094" />
-                      <path d={`M${side === -1 ? center - 8 : center + 8} 234v38`} stroke="#e9dfef" strokeWidth="3" />
-                    </g>
-                  )
-                })}
               </g>
-              <path d={`M${left - 2} ${floor}h${train.doorWidth + 4}`} stroke="#ddd2e6" strokeWidth="4" />
             </g>
           )
         })}
@@ -227,6 +261,10 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
           onClick={() => onBoard(center + terminusTrainStopX(trainRef.current.parentElement.clientWidth, direction))} aria-label={`Board the train to ${destination} station`} />
       ))}
     </div>
+    <div className="terminus-train terminus-train-front" ref={doorsRef} style={{ top: train.roofY, width: train.length, height: train.height }} data-phase={phase}>
+      <TrainDoors id={id} train={train} floor={floor} />
+    </div>
+    </>
   )
 }
 

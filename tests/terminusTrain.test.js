@@ -4,6 +4,7 @@ import { TERMINUS } from '../src/utils/terminusMovement.js'
 import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
 
 test('door positions are symmetric along the carriage and at opposite-direction stops', () => {
+  assert.equal(TRAIN.doorCenters.length, 2)
   assert.deepEqual(TRAIN.doorCenters, TRAIN.doorCenters.map((center) => TRAIN.length - center).reverse())
   for (const width of [TERMINUS.width, 2200]) {
     const rightbound = terminusTrainDoors(width, 1)

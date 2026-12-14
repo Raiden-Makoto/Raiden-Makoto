@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import StationCharacter from './StationCharacter'
 import ProjectLineMap from './ProjectLineMap'
 import ProjectStationDisplay from './ProjectStationDisplay'
@@ -57,7 +57,7 @@ function PlatformDangerSign({ x }) {
   )
 }
 
-function TerminusArtwork({ isTerminus, stationName, worldWidth, layoutOffset }) {
+const TerminusArtwork = memo(function TerminusArtwork({ isTerminus, stationName, worldWidth, layoutOffset }) {
   const artworkWidth = isTerminus ? TERMINUS.width : worldWidth
   return (
     <svg className="terminus-artwork" viewBox={`0 0 ${artworkWidth} ${TERMINUS.height}`} preserveAspectRatio="none" role="group" aria-label={`${stationName}, with a Project Line map, two warning signs${isTerminus ? ', and four publication posters' : ''}.`}>
@@ -102,9 +102,9 @@ function TerminusArtwork({ isTerminus, stationName, worldWidth, layoutOffset }) 
       </g>}
     </svg>
   )
-}
+})
 
-function TerminusPlatform({ worldWidth }) {
+const TerminusPlatform = memo(function TerminusPlatform({ worldWidth }) {
   return (
     <svg className="terminus-platform" viewBox={`0 0 ${worldWidth} ${TERMINUS.height}`} preserveAspectRatio="none" aria-hidden="true">
       <defs>
@@ -122,7 +122,7 @@ function TerminusPlatform({ worldWidth }) {
       <path d={`M0 ${TERMINUS.warningLineY + TERMINUS.warningLineHeight + 1}h${worldWidth}`} stroke="#35273e" strokeWidth="2" />
     </svg>
   )
-}
+})
 
 function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'Cui Station', project = null, arrivalJourney = null, onTravel }) {
   const isTerminus = variant === 'terminus'
@@ -148,11 +148,13 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
   const transitFadeRef = useRef(null)
 
   const handleTransitFrame = useCallback((pose) => {
+    controlsRef.current?.followTrain(pose)
     const fade = transitFadeRef.current
     if (!fade) return
     const opacity = pose.blackout ?? 0
-    fade.style.opacity = String(opacity)
-    fade.dataset.active = String(opacity > 0)
+    if (fade.style.opacity !== String(opacity)) fade.style.opacity = String(opacity)
+    const active = String(opacity > 0)
+    if (fade.dataset.active !== active) fade.dataset.active = active
   }, [])
 
   useEffect(() => {
@@ -206,7 +208,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     tooltip.style.top = `${y}px`
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const viewport = viewportRef.current
     const world = worldRef.current
     const walker = walkerRef.current
@@ -219,32 +221,48 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     let pendingDoor = null
     let boarding = null
     let disembarking = null
-    let passengerVisible = false
     const incomingPassenger = arrivalJourney?.passenger
+    let boardedDoor = incomingPassenger?.doorCenter ?? null
     let incomingService = Boolean(incomingPassenger)
     let boarded = Boolean(incomingPassenger)
-    let walkerY = boarded ? TERMINUS_TRAIN.floorY - TERMINUS_TRAIN.boardingDepth : TERMINUS.floorY
-    let walkerScale = boarded ? TERMINUS_TRAIN.passengerScale : 1
+    const walkerHeight = walker.offsetHeight
+    let walkerY = boarded ? incomingPassenger.feetY + TERMINUS_TRAIN.roofY : TERMINUS.floorY
+    let walkerScale = boarded ? incomingPassenger.height / walkerHeight : 1
+    walker.style.setProperty('--boarding-progress', boarded ? '1' : '0')
     let scale = viewport.clientHeight / TERMINUS.height
-    let width = Math.max(TERMINUS.width, viewport.clientWidth / scale)
+    let visibleWidth = viewport.clientWidth / scale
+    let width = Math.max(TERMINUS.width, visibleWidth)
+    world.style.width = `${width}px`
     setWorldWidth(width)
     if (incomingPassenger) x = terminusTrainStopX(width, arrivalJourney.direction) + incomingPassenger.doorCenter
-    let camera = terminusCamera(x, viewport.clientWidth / scale, width)
+    let camera = terminusCamera(x, visibleWidth, width)
     let frame = null
     let lastTime = null
+    let paintedWorldTransform = null
+    let paintedWalkerTransform = null
 
     const paint = (walking, heading = 0) => {
-      world.style.width = `${width}px`
-      world.style.transform = `translateX(${-camera * scale}px) scale(${scale})`
-      walker.style.left = `${x}px`
-      walker.style.top = `${walkerY}px`
-      walker.style.setProperty('--terminus-walker-scale', String(walkerScale))
-      walker.dataset.gait = boarding !== null || disembarking !== null || boarded ? 'depth' : 'side'
-      walker.dataset.onboard = String(boarded)
-      walker.dataset.hiddenOnTrain = String(boarded && !passengerVisible && disembarking === null)
-      walker.style.zIndex = boarded && walkerY <= TERMINUS_TRAIN.floorY ? '2' : '4'
-      walker.dataset.walking = String(walking)
-      if (heading) walker.dataset.facing = heading < 0 ? 'left' : 'right'
+      const worldTransform = `translate3d(${-camera * scale}px, 0, 0) scale(${scale})`
+      const walkerTransform = `translate3d(${x}px, ${walkerY}px, 0) translate(-50%, -100%) scale(${walkerScale})`
+      if (worldTransform !== paintedWorldTransform) {
+        world.style.transform = worldTransform
+        paintedWorldTransform = worldTransform
+      }
+      if (walkerTransform !== paintedWalkerTransform) {
+        walker.style.transform = walkerTransform
+        paintedWalkerTransform = walkerTransform
+      }
+      const attributes = {
+        gait: boarding !== null || disembarking !== null || boarded ? 'depth' : 'side',
+        onboard: String(boarded),
+        walking: String(walking),
+      }
+      if (heading) attributes.facing = heading < 0 ? 'left' : 'right'
+      for (const [name, value] of Object.entries(attributes)) {
+        if (walker.dataset[name] !== value) walker.dataset[name] = value
+      }
+      const zIndex = walkerY <= TERMINUS_TRAIN.floorY ? '3' : '6'
+      if (walker.style.zIndex !== zIndex) walker.style.zIndex = zIndex
     }
     const tick = (time) => {
       const elapsed = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.05)
@@ -263,7 +281,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         if (pose.done) {
           disembarking = null
           boarded = false
-          passengerVisible = false
+          boardedDoor = null
           setTrainPassenger(null)
           setRiderState('platform')
         }
@@ -278,9 +296,10 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         if (pose.done) {
           boarding = null
           boarded = true
+          boardedDoor = x - trainControllerRef.current.x
           setTrainPassenger({
-            doorCenter: x - trainControllerRef.current.x,
-            height: walker.offsetHeight * walkerScale,
+            doorCenter: boardedDoor,
+            height: walkerHeight * walkerScale,
             feetY: walkerY - TERMINUS_TRAIN.roofY,
           })
           setArrivalNotice(null)
@@ -300,7 +319,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
           }
         }
       }
-      const desired = terminusCamera(x, viewport.clientWidth / scale, width)
+      const desired = terminusCamera(x, visibleWidth, width)
       camera += (desired - camera) * (reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed * 4))
       if (Math.abs(desired - camera) < 0.15) camera = desired
       paint(walking, heading)
@@ -331,26 +350,15 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         disembarking = null
         walkerY = TERMINUS_TRAIN.floorY - TERMINUS_TRAIN.boardingDepth
         walkerScale = TERMINUS_TRAIN.passengerScale
-        passengerVisible = true
         walker.style.setProperty('--boarding-progress', '1')
         setRiderState('boarded')
       }
       paint(false)
       hideTooltip()
     }
-    const showPassenger = () => {
-      if (!incomingService || !boarded || disembarking !== null || trainControllerRef.current?.phase !== 'open') return
-      x = trainControllerRef.current.x + incomingPassenger.doorCenter
-      walkerY = incomingPassenger.feetY + TERMINUS_TRAIN.roofY
-      walkerScale = incomingPassenger.height / walker.offsetHeight
-      passengerVisible = true
-      walker.style.setProperty('--boarding-progress', '1')
-      paint(false)
-      start()
-    }
     const disembark = () => {
       if (!incomingService || disembarking !== null || !canDisembarkTrain(trainControllerRef.current, boarded)) return
-      showPassenger()
+      x = trainControllerRef.current.x + boardedDoor
       trainControllerRef.current.unlockAudio()
       keys.clear()
       target = null
@@ -398,7 +406,9 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     const resize = () => {
       const previousWidth = width
       scale = viewport.clientHeight / TERMINUS.height
-      width = Math.max(TERMINUS.width, viewport.clientWidth / scale)
+      visibleWidth = viewport.clientWidth / scale
+      width = Math.max(TERMINUS.width, visibleWidth)
+      world.style.width = `${width}px`
       setWorldWidth(width)
       const shift = trainControllerRef.current?.direction === -1 ? 0 : width - previousWidth
       if (boarding !== null || boarded) x += shift
@@ -407,20 +417,24 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         target += shift
       }
       x = Math.min(x, width - TERMINUS.wallInset)
-      camera = terminusCamera(x, viewport.clientWidth / scale, width)
+      camera = terminusCamera(x, visibleWidth, width)
       paint(false)
     }
     controlsRef.current = {
       stop,
       board,
       boardNearest,
-      showPassenger,
+      followTrain: (pose) => {
+        if (!boarded || disembarking !== null || boardedDoor === null) return
+        x = pose.x + boardedDoor
+        paint(false)
+      },
       disembark,
       resetForTrain: () => {
         stop()
         boarded = false
         incomingService = false
-        passengerVisible = false
+        boardedDoor = null
         disembarking = null
         setTrainPassenger(null)
         walkerY = TERMINUS.floorY
@@ -451,10 +465,6 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     }
   }, [arrivalJourney, isTerminus, spawn, onExit])
 
-  useEffect(() => {
-    if (arrivingByTrain && trainPhase === 'open' && riderState === 'boarded') controlsRef.current?.showPassenger()
-  }, [arrivingByTrain, riderState, trainPhase])
-
   return (
     <div className="terminus-viewport" style={{ '--station-layout-offset': `${layoutOffset}px` }} ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. ${isTerminus ? 'Walk off the left edge to return to the concourse. ' : ''}When train doors are open, use W or up arrow near a door to board, and S or down arrow to get off.`}
       onPointerOver={updateTooltip} onPointerMove={updateTooltip} onPointerLeave={hideTooltip} onPointerDown={hideTooltip}
@@ -462,11 +472,11 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
         <TerminusArtwork isTerminus={isTerminus} stationName={stationName} worldWidth={worldWidth} layoutOffset={layoutOffset} />
         {!isTerminus && <ProjectStationDisplay project={project} onSelectProject={selectProject} canTravel={riderState === 'platform'} detailsOnRight={detailsOnRight} />}
-        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} direction={trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={arrivingByTrain && trainPhase === 'open' ? null : trainPassenger} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
+        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} direction={trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
         <TerminusPlatform worldWidth={isTerminus ? TERMINUS.width : worldWidth} />
         {isTerminus && <button className="terminus-exit" type="button" onClick={onExit} aria-label="Exit to the concourse">EXIT</button>}
         <button className="terminus-map-trigger" type="button" onClick={openMap} disabled={riderState !== 'platform'} aria-label="Expand the Project Line map" aria-haspopup="dialog" />
-        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" data-onboard={hasIncomingJourney ? 'true' : 'false'} data-hidden-on-train={hasIncomingJourney ? 'true' : 'false'} aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
+        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" data-onboard={hasIncomingJourney ? 'true' : 'false'} aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
       </div>
       <div className="terminus-controls">
         <div className="station-walk-buttons">

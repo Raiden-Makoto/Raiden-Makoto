@@ -1,7 +1,7 @@
 import { TERMINUS } from './terminusMovement.js'
 
 export const TERMINUS_TRAIN = {
-  length: 2520,
+  length: 1720,
   height: 380,
   roofY: 340,
   floorY: TERMINUS.platformEdgeY,
@@ -9,7 +9,7 @@ export const TERMINUS_TRAIN = {
   boardingDepth: 20,
   doorTop: 44,
   doorWidth: 166,
-  doorCenters: [460, 1260, 2060],
+  doorCenters: [460, 1260],
   arrivalDelay: 3000,
   arrivalDuration: 3600,
   stopPause: 250,

@@ -9,6 +9,7 @@ import StationPosts from './StationPosts'
 import HangingTV from './HangingTV'
 import { advanceExplorer, projectExplorer, unprojectExplorer } from '../utils/stationMovement'
 import useStationRoute from '../hooks/useStationRoute'
+import { projectStationPath } from '../utils/stationRoutes'
 import './GroundStation.css'
 
 const ABOUT_TV_ENABLED = false
@@ -249,18 +250,21 @@ function FrontStation({ scene, spawn, onEnter }) {
 }
 
 function GroundStation() {
-  const { route, navigate, backToEntrance } = useStationRoute()
+  const { route, navigate, backToEntrance, journey, locationKey } = useStationRoute()
   const enterConcourse = useCallback(() => navigate('concourse'), [navigate])
   const exitConcourse = useCallback((direction) => {
     if (direction === 'left') backToEntrance()
     else navigate('terminus')
   }, [navigate, backToEntrance])
   const exitTerminus = useCallback(() => navigate('concourse'), [navigate])
+  const travelToProject = useCallback((nextJourney) => {
+    navigate(projectStationPath({ title: nextJourney.destination }), false, { stationJourney: nextJourney })
+  }, [navigate])
 
   return (
     <section id="home" className="ground-station" aria-label="Explore the station">
       {route.scene === 'terminus' || route.scene === 'station'
-        ? <TerminusStation key={route.path} spawn={route.spawn} onExit={exitTerminus} variant={route.scene} stationName={route.stationName} />
+        ? <TerminusStation key={locationKey} spawn={route.spawn} onExit={exitTerminus} variant={route.scene} stationName={route.stationName} arrivalJourney={journey} onTravel={travelToProject} />
         : route.scene === 'concourse'
         ? <ConcourseStation spawn={route.spawn} onExit={exitConcourse} />
         : <FrontStation key={route.scene} scene={route.scene} spawn={route.spawn} onEnter={enterConcourse} />}

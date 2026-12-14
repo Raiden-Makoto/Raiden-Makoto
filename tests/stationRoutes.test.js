@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PROJECT_STATION_ROUTES, STATION_ROUTES, projectStationPath, stationRouteForPath } from '../src/utils/stationRoutes.js'
+import { PROJECT_STATION_ROUTES, STATION_ROUTES, projectStationPath, stationJourneyForRoute, stationRouteForPath } from '../src/utils/stationRoutes.js'
 import { advanceExplorer } from '../src/utils/stationMovement.js'
 import { CONCOURSE, stepConcourseWalk } from '../src/utils/concourseMovement.js'
 
@@ -40,6 +40,18 @@ test('each project resolves to a unique station URL and station name', () => {
     assert.equal(route.stationName, `${route.project.title} Station`)
     assert.deepEqual(route.spawn, STATION_ROUTES.terminus.spawn)
   }
+})
+
+test('an arriving journey keeps the passenger attached only to its matching project station', () => {
+  const route = PROJECT_STATION_ROUTES[0]
+  const passenger = { doorCenter: 1160, height: 222.3, feetY: 306 }
+  const state = { stationJourney: { destination: route.project.title, passenger } }
+  assert.equal(stationJourneyForRoute(route, state), state.stationJourney)
+  assert.equal(stationJourneyForRoute(route, state).passenger, passenger)
+  assert.equal(stationJourneyForRoute(PROJECT_STATION_ROUTES[1], state), null)
+  assert.equal(stationJourneyForRoute(STATION_ROUTES.terminus, state), null)
+  assert.equal(stationJourneyForRoute(STATION_ROUTES.station, state), null)
+  assert.equal(stationJourneyForRoute(route, null), null)
 })
 
 test('concourse respawns on the left of the lower floor', () => {

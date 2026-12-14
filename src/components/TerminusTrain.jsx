@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import StationCharacter from './StationCharacter'
 import doorChimeUrl from '../assets/sounds/doorchime.wav'
-import { TERMINUS_TRAIN, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose } from '../utils/terminusTrain'
+import { TERMINUS_TRAIN, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose } from '../utils/terminusTrain'
 
-function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null }) {
+function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null, arrivalMode = false, onTransitFrame }) {
   const trainRef = useRef(null)
-  const [phase, setPhase] = useState('waiting')
+  const [phase, setPhase] = useState(arrivalMode ? 'arriving' : 'waiting')
   const [worldWidth, setWorldWidth] = useState(null)
   const id = useId()
   const train = TERMINUS_TRAIN
@@ -17,16 +17,16 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
     let width = element.parentElement.clientWidth
     setWorldWidth(width)
     let frame = null
-    let arrivalStartedAt = null
+    const arrivalStartedAt = performance.now()
     let departureStartedAt = null
     let departureRequested = false
     let active = true
-    let currentPhase = 'waiting'
+    let currentPhase = arrivalMode ? 'arriving' : 'waiting'
     let audioSource = null
     const abort = new AbortController()
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext
+    const AudioContextClass = arrivalMode ? null : window.AudioContext || window.webkitAudioContext
     const audioContext = AudioContextClass ? new AudioContextClass() : null
-    const fallbackAudio = audioContext ? null : new Audio(doorChimeUrl)
+    const fallbackAudio = arrivalMode || audioContext ? null : new Audio(doorChimeUrl)
     if (fallbackAudio) fallbackAudio.preload = 'auto'
     const chimeBuffer = audioContext
       ? fetch(doorChimeUrl, { signal: abort.signal })
@@ -34,13 +34,14 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
         .then((data) => audioContext.decodeAudioData(data))
         .catch(() => null)
       : Promise.resolve(null)
-    const controller = { phase: 'waiting', x: terminusTrainPose(0, width).x, doors: terminusTrainDoors(width) }
+    const controller = { phase: currentPhase, x: terminusTrainPose(0, width).x, doors: terminusTrainDoors(width) }
     controllerRef.current = controller
-    onPhaseChange('waiting')
+    onPhaseChange(currentPhase)
 
     const poseAt = (time) => {
       if (departureStartedAt !== null) return terminusTrainDeparturePose(time - departureStartedAt, width)
-      const pose = terminusTrainPose(arrivalStartedAt === null ? 0 : train.arrivalDelay + time - arrivalStartedAt, width)
+      if (arrivalMode) return terminusTrainArrivalPose(time - arrivalStartedAt, width)
+      const pose = terminusTrainPose(time - arrivalStartedAt, width)
       return departureRequested ? { ...pose, phase: 'chiming' } : pose
     }
     const paint = (pose) => {
@@ -49,6 +50,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
       controller.phase = pose.phase
       controller.x = pose.x
       controller.doors = terminusTrainDoors(width)
+      onTransitFrame?.(pose)
       if (pose.phase !== currentPhase) {
         currentPhase = pose.phase
         setPhase(pose.phase)
@@ -70,7 +72,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
       if (audioContext) audioContext.resume().catch(() => {})
     }
     controller.depart = async () => {
-      if (!active || departureRequested || controller.phase !== 'open') return
+      if (!active || arrivalMode || departureRequested || controller.phase !== 'open') return
       departureRequested = true
       paint(poseAt(performance.now()))
       try {
@@ -95,33 +97,30 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
         closeDoors()
       }
     }
-    const timer = window.setTimeout(() => {
-      arrivalStartedAt = performance.now()
-      frame = window.requestAnimationFrame(tick)
-    }, train.arrivalDelay)
     const resize = () => {
       width = element.parentElement.clientWidth
       setWorldWidth(width)
       paint(poseAt(performance.now()))
     }
     paint(poseAt(performance.now()))
-    window.addEventListener('resize', resize)
+    frame = window.requestAnimationFrame(tick)
+    const resizeObserver = new ResizeObserver(resize)
+    resizeObserver.observe(element.parentElement)
     return () => {
       active = false
       abort.abort()
-      window.clearTimeout(timer)
       if (frame !== null) window.cancelAnimationFrame(frame)
       if (audioSource) { audioSource.onended = null; audioSource.stop() }
       if (audioContext) audioContext.close().catch(() => {})
       if (fallbackAudio) { fallbackAudio.onended = null; fallbackAudio.onerror = null; fallbackAudio.pause() }
-      window.removeEventListener('resize', resize)
+      resizeObserver.disconnect()
       if (controllerRef.current === controller) controllerRef.current = null
     }
-  }, [controllerRef, onPhaseChange, train])
+  }, [arrivalMode, controllerRef, onPhaseChange, onTransitFrame, train])
 
   useEffect(() => {
-    if (boarded) controllerRef.current?.depart()
-  }, [boarded, controllerRef])
+    if (boarded && !arrivalMode) controllerRef.current?.depart()
+  }, [arrivalMode, boarded, controllerRef])
 
   return (
     <div className="terminus-train" ref={trainRef} style={{ top: train.roofY, width: train.length, height: train.height }} data-phase={phase}>

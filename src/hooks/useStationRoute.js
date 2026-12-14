@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { STATION_ROUTES, stationRouteForPath } from '../utils/stationRoutes'
+import { STATION_ROUTES, stationJourneyForRoute, stationRouteForPath } from '../utils/stationRoutes'
 
 const NAVIGATION_EVENT = 'station:navigation'
+let navigationSequence = 0
 
 function subscribe(onChange) {
   window.addEventListener('popstate', onChange)
@@ -12,15 +13,17 @@ function subscribe(onChange) {
   }
 }
 
-const getPathname = () => window.location.pathname
-const getServerPathname = () => '/home'
+const getLocationKey = () => JSON.stringify([window.location.pathname, window.history.state?.stationNavigationId ?? null])
+const getServerLocationKey = () => JSON.stringify(['/home', null])
 
-function navigateStation(sceneOrPath, replace = false) {
+function navigateStation(sceneOrPath, replace = false, extraState = {}) {
   const route = STATION_ROUTES[sceneOrPath] || (typeof sceneOrPath === 'string' && sceneOrPath.startsWith('/') ? stationRouteForPath(sceneOrPath) : null)
-  if (!route || window.location.pathname === route.path) return
+  if (!route || (window.location.pathname === route.path && !extraState.stationJourney)) return
   const destination = route.path + window.location.search + (replace ? window.location.hash : '')
-  if (replace) window.history.replaceState(window.history.state, '', destination)
-  else window.history.pushState({ stationFrom: window.location.pathname }, '', destination)
+  const state = replace ? { ...window.history.state, ...extraState } : { ...extraState, stationFrom: window.location.pathname }
+  state.stationNavigationId = `${Date.now()}-${++navigationSequence}`
+  if (replace) window.history.replaceState(state, '', destination)
+  else window.history.pushState(state, '', destination)
   window.dispatchEvent(new Event(NAVIGATION_EVENT))
   window.scrollTo(0, 0)
 }
@@ -35,12 +38,15 @@ function backToEntrance() {
 }
 
 export default function useStationRoute() {
-  const pathname = useSyncExternalStore(subscribe, getPathname, getServerPathname)
-  const route = stationRouteForPath(pathname, typeof window === 'undefined' ? null : window.history.state?.stationFrom)
+  const locationKey = useSyncExternalStore(subscribe, getLocationKey, getServerLocationKey)
+  const [pathname] = JSON.parse(locationKey)
+  const historyState = typeof window === 'undefined' ? null : window.history.state
+  const route = stationRouteForPath(pathname, historyState?.stationFrom)
+  const journey = stationJourneyForRoute(route, historyState)
 
   useEffect(() => {
     if (pathname !== route.path) navigateStation(route.path, true)
   }, [pathname, route.path])
 
-  return { route, navigate: navigateStation, backToEntrance }
+  return { route, navigate: navigateStation, backToEntrance, journey, locationKey }
 }

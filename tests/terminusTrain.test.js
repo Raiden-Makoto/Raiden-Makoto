@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TERMINUS } from '../src/utils/terminusMovement.js'
-import { TERMINUS_TRAIN as TRAIN, nearestTrainDoor, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, trainBoardingPose } from '../src/utils/terminusTrain.js'
+import { TERMINUS_TRAIN as TRAIN, nearestTrainDoor, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, trainBoardingPose } from '../src/utils/terminusTrain.js'
 
 test('the train stays fully off-screen for three seconds', () => {
   for (const elapsed of [0, 1000, 2999]) {
@@ -11,6 +11,18 @@ test('the train stays fully off-screen for three seconds', () => {
     assert.equal(pose.doors, 0)
   }
   assert.equal(terminusTrainPose(3000).phase, 'arriving')
+})
+
+test('a requested train at the terminus fades out before entry and fades in as it arrives', () => {
+  assert.equal(terminusTrainPose(0).blackout, 0)
+  const fadeStart = TRAIN.arrivalDelay - TRAIN.requestFadeDuration
+  assert.equal(terminusTrainPose(fadeStart).blackout, 0)
+  assert.equal(terminusTrainPose(fadeStart + TRAIN.requestFadeDuration / 2).blackout, 0.5)
+  assert.equal(terminusTrainPose(TRAIN.arrivalDelay).blackout, 1)
+  assert.equal(terminusTrainPose(TRAIN.arrivalDelay + TRAIN.arrivalDuration / 2).blackout, 0.5)
+  const stopped = terminusTrainPose(TRAIN.arrivalDelay + TRAIN.arrivalDuration)
+  assert.equal(stopped.phase, 'stopped')
+  assert.equal(stopped.blackout, 0)
 })
 
 test('the train travels left to right, decelerates, and stops before the end wall', () => {
@@ -70,6 +82,7 @@ test('departure closes the sliding doors while the train stays stopped', () => {
   assert.equal(initial.phase, 'closing')
   assert.equal(initial.doors, 1)
   assert.equal(initial.x, stopX)
+  assert.equal(initial.blackout, 0)
   const halfway = terminusTrainDeparturePose(TRAIN.doorDuration / 2)
   assert.equal(halfway.doors, 0.5)
   assert.equal(halfway.x, stopX)
@@ -77,6 +90,7 @@ test('departure closes the sliding doors while the train stays stopped', () => {
   assert.equal(closed.phase, 'ready')
   assert.equal(closed.doors, 0)
   assert.equal(closed.x, stopX)
+  assert.equal(closed.blackout, 0)
 })
 
 test('the train drives right only after the doors close and leaves the station completely', () => {
@@ -94,7 +108,34 @@ test('the train drives right only after the doors close and leaves the station c
   const gone = terminusTrainDeparturePose(departureStart + TRAIN.departureDuration)
   assert.equal(gone.phase, 'gone')
   assert.equal(gone.doors, 0)
+  assert.equal(gone.blackout, 1)
   assert.ok(gone.x > TERMINUS.width)
+})
+
+test('the station fades to black during departure and reverses that fade on arrival', () => {
+  const departureStart = TRAIN.doorDuration + TRAIN.departurePause
+  const departing = terminusTrainDeparturePose(departureStart + TRAIN.departureDuration / 2)
+  assert.equal(departing.blackout, 0.5)
+  const incoming = terminusTrainArrivalPose(0)
+  assert.equal(incoming.phase, 'arriving')
+  assert.equal(incoming.blackout, 1)
+  assert.ok(incoming.x + TRAIN.length < 0)
+  const halfway = terminusTrainArrivalPose(TRAIN.arrivalDuration / 2)
+  assert.equal(halfway.blackout, 0.5)
+  assert.ok(halfway.x > incoming.x)
+  assert.equal(halfway.doors, 0)
+  const stopped = terminusTrainArrivalPose(TRAIN.arrivalDuration)
+  assert.equal(stopped.phase, 'stopped')
+  assert.equal(stopped.blackout, 0)
+})
+
+test('the destination arrival opens its doors and remains stopped indefinitely', () => {
+  const readyAt = TRAIN.arrivalDuration + TRAIN.stopPause + TRAIN.doorDuration
+  const ready = terminusTrainArrivalPose(readyAt)
+  assert.equal(ready.phase, 'open')
+  assert.equal(ready.doors, 1)
+  assert.equal(ready.blackout, 0)
+  assert.deepEqual(terminusTrainArrivalPose(readyAt + 60000), ready)
 })
 
 test('boarding moves farther into the carriage while shrinking continuously with depth', () => {

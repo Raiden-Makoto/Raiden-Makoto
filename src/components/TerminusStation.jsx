@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import StationCharacter from './StationCharacter'
 import ProjectLineMap from './ProjectLineMap'
 import TerminusTrain from './TerminusTrain'
@@ -116,13 +116,14 @@ function TerminusPlatform() {
   )
 }
 
-function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'Cui Station' }) {
+function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'Cui Station', arrivalJourney = null, onTravel }) {
   const isTerminus = variant === 'terminus'
-  const [arrivalNotice, setArrivalNotice] = useState(null)
-  const [trainTrip, setTrainTrip] = useState(null)
-  const [trainPhase, setTrainPhase] = useState('none')
-  const [riderState, setRiderState] = useState('platform')
-  const [trainPassenger, setTrainPassenger] = useState(null)
+  const arrivingByTrain = Boolean(arrivalJourney)
+  const [arrivalNotice, setArrivalNotice] = useState(arrivalJourney?.destination ?? null)
+  const [trainTrip, setTrainTrip] = useState(() => arrivalJourney ? { id: 'arrival', title: arrivalJourney.destination } : null)
+  const [trainPhase, setTrainPhase] = useState(arrivingByTrain ? 'arriving' : 'none')
+  const [riderState, setRiderState] = useState(arrivingByTrain ? 'boarded' : 'platform')
+  const [trainPassenger, setTrainPassenger] = useState(arrivalJourney?.passenger ?? null)
   const trainControllerRef = useRef(null)
   const tripIdRef = useRef(0)
   const viewportRef = useRef(null)
@@ -132,6 +133,23 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
   const tooltipRef = useRef(null)
   const mapDialogRef = useRef(null)
   const bodyOverflowRef = useRef(null)
+  const transitFadeRef = useRef(null)
+
+  const handleTransitFrame = useCallback((pose) => {
+    const fade = transitFadeRef.current
+    if (!fade) return
+    const opacity = pose.blackout ?? 0
+    fade.style.opacity = String(opacity)
+    fade.dataset.active = String(opacity > 0)
+  }, [])
+
+  useEffect(() => {
+    if (trainPhase !== 'gone' || arrivingByTrain || !trainTrip || !trainPassenger || !onTravel) return
+    const timer = window.setTimeout(() => {
+      onTravel({ destination: trainTrip.title, passenger: trainPassenger })
+    }, 150)
+    return () => window.clearTimeout(timer)
+  }, [arrivingByTrain, onTravel, trainPassenger, trainPhase, trainTrip])
 
   const restorePageScroll = () => {
     if (bodyOverflowRef.current !== null) {
@@ -188,11 +206,13 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     let target = null
     let pendingDoor = null
     let boarding = null
-    let boarded = false
-    let walkerY = TERMINUS.floorY
-    let walkerScale = 1
+    const incomingPassenger = arrivalJourney?.passenger
+    let boarded = Boolean(incomingPassenger)
+    let walkerY = boarded ? TERMINUS_TRAIN.floorY - TERMINUS_TRAIN.boardingDepth : TERMINUS.floorY
+    let walkerScale = boarded ? TERMINUS_TRAIN.passengerScale : 1
     let scale = viewport.clientHeight / TERMINUS.height
     let width = Math.max(TERMINUS.width, viewport.clientWidth / scale)
+    if (incomingPassenger) x = width - 70 - TERMINUS_TRAIN.length + incomingPassenger.doorCenter
     let camera = terminusCamera(x, viewport.clientWidth / scale, width)
     let frame = null
     let lastTime = null
@@ -359,7 +379,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       controlsRef.current = null
       restorePageScroll()
     }
-  }, [spawn, onExit])
+  }, [arrivalJourney, spawn, onExit])
 
   return (
     <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse. When train doors are open, use W or up arrow near a door to board.`}
@@ -367,11 +387,11 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       onClick={(event) => { if (!mapDialogRef.current?.open && !event.target.closest('button, a') && event.clientY - event.currentTarget.getBoundingClientRect().top >= event.currentTarget.clientHeight * (TERMINUS.warningLineY + TERMINUS.warningLineHeight) / TERMINUS.height) controlsRef.current?.floorClick(event.clientX) }}>
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
         <TerminusArtwork isTerminus={isTerminus} stationName={stationName} />
-        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={trainPassenger} />}
+        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={trainPassenger} arrivalMode={arrivingByTrain} onTransitFrame={handleTransitFrame} />}
         <TerminusPlatform />
         {isTerminus && <button className="terminus-exit" type="button" onClick={onExit} aria-label="Exit to the concourse">EXIT</button>}
         <button className="terminus-map-trigger" type="button" onClick={openMap} disabled={riderState !== 'platform'} aria-label="Expand the Project Line map" aria-haspopup="dialog" />
-        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
+        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" data-onboard={arrivingByTrain ? 'true' : 'false'} aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
       </div>
       <div className="terminus-controls">
         <div className="station-walk-buttons">
@@ -390,6 +410,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
           <button type="button" onClick={() => setArrivalNotice(null)} aria-label="Dismiss arrival notification">×</button>
         </div>
       )}
+      <div className="station-transit-fade" ref={transitFadeRef} data-active={arrivingByTrain ? 'true' : 'false'} style={{ opacity: arrivingByTrain ? 1 : 0 }} aria-hidden="true" />
       <dialog className="terminus-map-dialog" ref={mapDialogRef} aria-label="Expanded Project Line map" onClose={restorePageScroll}
         onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) event.currentTarget.close() }}>
         <button className="terminus-map-close" type="button" onClick={() => mapDialogRef.current.close()} aria-label="Close the Project Line map">×</button>

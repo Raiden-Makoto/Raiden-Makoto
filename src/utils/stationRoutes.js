@@ -21,6 +21,13 @@ export const PROJECT_STATION_ROUTES = projects.map((project) => ({
   project,
 }))
 
+export function stationJourneyForRoute(route, state) {
+  const journey = state?.stationJourney
+  if (route.scene !== 'station' || !journey?.destination || !journey.passenger) return null
+  if (projectStationPath({ title: journey.destination }) !== route.path) return null
+  return journey
+}
+
 const concourseFromTerminus = {
   ...STATION_ROUTES.concourse,
   spawn: { x: CONCOURSE.width - 160, y: CONCOURSE.stairEnd.y },

@@ -9,6 +9,8 @@
 }
 
 .terminus-viewport:focus-visible { outline: 2px solid #a878cc; outline-offset: -4px; }
+.station-transit-fade { position: fixed; inset: 0; z-index: 40; background: #000; pointer-events: none; }
+.station-transit-fade[data-active='true'] { pointer-events: auto; }
 .terminus-world { position: absolute; top: 0; left: 0; transform-origin: top left; will-change: transform; }
 .terminus-artwork { display: block; width: 100%; height: 100%; font-family: inherit; }
 .terminus-platform { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }

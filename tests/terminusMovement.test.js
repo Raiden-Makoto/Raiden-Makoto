@@ -21,6 +21,22 @@ test('walking left returns to the concourse only after leaving the frame', () =>
   assert.equal(next.x, -TERMINUS.exitMargin)
 })
 
+test('project stations stop walking and tap-to-walk at the left wall without exiting', () => {
+  let x = TERMINUS.wallInset + 5
+  for (let frame = 0; frame < 120; frame++) {
+    const next = stepTerminusWalk(x, { direction: -1, allowLeftExit: false }, 1 / 60)
+    assert.equal(next.exited, false)
+    assert.ok(next.x >= TERMINUS.wallInset)
+    x = next.x
+  }
+  assert.equal(x, TERMINUS.wallInset)
+  const tapped = stepTerminusWalk(x, { target: -1000, allowLeftExit: false }, 0.05)
+  assert.equal(tapped.x, TERMINUS.wallInset)
+  assert.equal(tapped.arrived, true)
+  assert.equal(tapped.exited, false)
+  assert.ok(stepTerminusWalk(x, { direction: 1, allowLeftExit: false }, 0.05).x > x)
+})
+
 test('the right wall stops the character without triggering an exit', () => {
   const wall = TERMINUS.width - TERMINUS.wallInset
   let x = wall - 2

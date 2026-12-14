@@ -1,7 +1,5 @@
 import { useId } from 'react'
-import { projects } from '../data/projects'
-
-const orderedProjects = [...projects].sort((a, b) => (a.releaseDate || '').localeCompare(b.releaseDate || ''))
+import { PROJECT_LINE_PROJECTS } from '../utils/projectLine'
 
 function ProjectLineMap({ interactive = false, onProjectSelect }) {
   const metalId = useId()
@@ -13,7 +11,7 @@ function ProjectLineMap({ interactive = false, onProjectSelect }) {
       <text x="567" y="385" fill="#624478" fontSize="14" letterSpacing="2">PROJECT LINE</text>
       <path d="M570 518h416" stroke="#9862bd" strokeWidth="7" strokeLinecap="round" />
       <path d="M986 518h42" stroke="#ad8ec2" strokeWidth="5" strokeDasharray="6 6" />
-      {orderedProjects.map((project, index) => {
+      {PROJECT_LINE_PROJECTS.map((project, index) => {
         const x = 575 + index * 78
         return (
           <g key={project.title}>

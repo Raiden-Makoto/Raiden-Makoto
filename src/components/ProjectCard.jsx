@@ -1,6 +1,6 @@
 import { getTodayEST, parseDateEST } from '../utils/projectDates'
 
-function ProjectCard({ project }) {
+function ProjectCard({ project, showProjectLink = false }) {
   // Use EST for consistent date comparison
   const todayEST = getTodayEST()
   const releaseDateEST = parseDateEST(project.releaseDate)
@@ -55,10 +55,10 @@ function ProjectCard({ project }) {
           <strong>Tech Stack:</strong> {displayTech}
         </div>
         {renderDescription(displayDescription)}
-        {!isFuture && project.demoAvailable && project.projectUrl && (
+        {!isFuture && (project.demoAvailable || showProjectLink) && project.projectUrl && (
           <div className="demo-container">
             <a href={project.projectUrl} target="_blank" rel="noopener noreferrer" className="demo-tag">
-              Demo Available
+              {project.demoAvailable ? 'Demo Available' : 'View Project'}
             </a>
           </div>
         )}

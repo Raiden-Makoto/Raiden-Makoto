@@ -14,8 +14,8 @@ export const TERMINUS = {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
-export function stepTerminusWalk(x, { direction = 0, target = null, width = TERMINUS.width }, elapsed) {
-  const min = -TERMINUS.exitMargin
+export function stepTerminusWalk(x, { direction = 0, target = null, width = TERMINUS.width, allowLeftExit = true }, elapsed) {
+  const min = allowLeftExit ? -TERMINUS.exitMargin : TERMINUS.wallInset
   const max = width - TERMINUS.wallInset
   const destination = target === null ? null : clamp(target, min, max)
   const heading = direction || (destination === null ? 0 : Math.sign(destination - x))
@@ -26,7 +26,7 @@ export function stepTerminusWalk(x, { direction = 0, target = null, width = TERM
     x: nextX,
     y: TERMINUS.floorY,
     arrived: destination !== null && nextX === destination,
-    exited: nextX <= min,
+    exited: allowLeftExit && nextX <= min,
   }
 }
 

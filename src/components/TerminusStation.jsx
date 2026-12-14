@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import StationCharacter from './StationCharacter'
 import ProjectLineMap from './ProjectLineMap'
+import ProjectStationDisplay from './ProjectStationDisplay'
 import TerminusTrain from './TerminusTrain'
-import { TERMINUS_TRAIN, canDisembarkTrain, nearestTrainDoor, trainBoardingPose, trainDisembarkingPose } from '../utils/terminusTrain'
+import { TERMINUS_TRAIN, canDisembarkTrain, nearestTrainDoor, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../utils/terminusTrain'
+import { projectTravelDirection } from '../utils/projectLine'
 import iticsePoster from '../assets/pubs/previews/ITiCSE_2026_Poster_653.png'
 import qce24Paper from '../assets/pubs/previews/QCE24Paper.png'
 import qce23Abstract from '../assets/pubs/previews/QCE23Abstract.png'
@@ -55,9 +57,10 @@ function PlatformDangerSign({ x }) {
   )
 }
 
-function TerminusArtwork({ isTerminus, stationName }) {
+function TerminusArtwork({ isTerminus, stationName, worldWidth, layoutOffset }) {
+  const artworkWidth = isTerminus ? TERMINUS.width : worldWidth
   return (
-    <svg className="terminus-artwork" viewBox={`0 0 ${TERMINUS.width} ${TERMINUS.height}`} preserveAspectRatio="none" role="group" aria-label={`${stationName}, with a Project Line map, two warning signs${isTerminus ? ', and four publication posters' : ''}.`}>
+    <svg className="terminus-artwork" viewBox={`0 0 ${artworkWidth} ${TERMINUS.height}`} preserveAspectRatio="none" role="group" aria-label={`${stationName}, with a Project Line map, two warning signs${isTerminus ? ', and four publication posters' : ''}.`}>
       <defs>
         <pattern id="terminus-wall" width="100" height="75" patternUnits="userSpaceOnUse">
           <rect width="100" height="75" fill="#b5afb9" stroke="#9a909f" />
@@ -66,39 +69,44 @@ function TerminusArtwork({ isTerminus, stationName }) {
         <linearGradient id="terminus-metal"><stop stopColor="#746c7c" /><stop offset="0.35" stopColor="#ded8e3" /><stop offset="0.6" stopColor="#b7aebf" /><stop offset="1" stopColor="#716579" /></linearGradient>
 
       </defs>
-      <path d={`M0 0h${TERMINUS.width}v780H0Z`} fill="url(#terminus-wall)" />
-      <path d={`M0 0h${TERMINUS.width}v36H0Z`} fill="#5b4b66" />
-      <path d={`M0 36h${TERMINUS.width}M0 45h${TERMINUS.width}`} stroke="#cec3d6" strokeWidth="3" />
-      <g transform="translate(52 0)">
-        <rect x="570" y="110" width="460" height="68" rx="3" fill="#453050" stroke="url(#terminus-metal)" strokeWidth="6" />
-        <path d="M578 118h52v52h-52Z" fill="#a878cc" />
-        <path d="M578 118h15v52h-15Z" fill="#76528e" />
-        <text x="604" y="154" textAnchor="middle" fill="#f5edf9" fontSize="29">M</text>
-        <text x="825" y={isTerminus ? 146 : 154} textAnchor="middle" fill="#f5edf9" fontSize={Math.min(30, 540 / stationName.length)}>{stationName}</text>
-        {isTerminus && <text x="825" y="165" textAnchor="middle" fill="#c8afd9" fontSize="9" letterSpacing="3">TERMINUS</text>}
+      <path d={`M0 0h${artworkWidth}v780H0Z`} fill="url(#terminus-wall)" />
+      <path d={`M0 0h${artworkWidth}v36H0Z`} fill="#5b4b66" />
+      <path d={`M0 36h${artworkWidth}M0 45h${artworkWidth}`} stroke="#cec3d6" strokeWidth="3" />
+      <g transform={`translate(${layoutOffset} 0)`}>
+        <g transform="translate(52 0)">
+          <rect x="570" y="110" width="460" height="68" rx="3" fill="#453050" stroke="url(#terminus-metal)" strokeWidth="6" />
+          <path d="M578 118h52v52h-52Z" fill="#a878cc" />
+          <path d="M578 118h15v52h-15Z" fill="#76528e" />
+          <text x="604" y="154" textAnchor="middle" fill="#f5edf9" fontSize="29">M</text>
+          <text x="825" y={isTerminus ? 146 : 154} textAnchor="middle" fill="#f5edf9" fontSize={Math.min(30, 540 / stationName.length)}>{stationName}</text>
+          {isTerminus && <text x="825" y="165" textAnchor="middle" fill="#c8afd9" fontSize="9" letterSpacing="3">TERMINUS</text>}
+        </g>
+
+        {isTerminus && <PublicationPoster x={48} preview={iticsePoster} pdf={iticsePdf} number={0} label="ITiCSE 2026 poster" />}
+        <PlatformDangerSign x={isTerminus ? 278 : 512} />
+        {isTerminus && <PublicationPoster x={356} preview={qce24Paper} pdf={qce24Pdf} number={1} label="QCE 2024 paper" />}
+
+        <g transform="translate(52 -70)"><ProjectLineMap /></g>
+
+        {isTerminus && <PublicationPoster x={1128} preview={qce23Abstract} pdf={qce23Pdf} number={2} label="QCE 2023 abstract" />}
+        <PlatformDangerSign x={isTerminus ? 1358 : 1124} />
+        {isTerminus && <PublicationPoster x={1436} preview={jeiPaper} pdf={jeiPdf} number={3} label="Journal of Emerging Investigators paper" />}
+
       </g>
 
-      {isTerminus && <PublicationPoster x={48} preview={iticsePoster} pdf={iticsePdf} number={0} label="ITiCSE 2026 poster" />}
-      <PlatformDangerSign x={278} />
-      {isTerminus && <PublicationPoster x={356} preview={qce24Paper} pdf={qce24Pdf} number={1} label="QCE 2024 paper" />}
-
-      <g transform="translate(52 -70)"><ProjectLineMap /></g>
-
-      {isTerminus && <PublicationPoster x={1128} preview={qce23Abstract} pdf={qce23Pdf} number={2} label="QCE 2023 abstract" />}
-      <PlatformDangerSign x={1358} />
-      {isTerminus && <PublicationPoster x={1436} preview={jeiPaper} pdf={jeiPdf} number={3} label="Journal of Emerging Investigators paper" />}
-
-      <rect y={TERMINUS.wallBottom} width={TERMINUS.width} height={TERMINUS.platformEdgeY - TERMINUS.wallBottom} fill="#211c2a" />
-      <path d={`M0 ${TERMINUS.wallBottom}h${TERMINUS.width}`} stroke="#74657e" strokeWidth="3" />
-      <path d={`M${TERMINUS.width - 30} 45V${TERMINUS.wallBottom}`} stroke="url(#terminus-metal)" strokeWidth="25" />
-      <path d={`M${TERMINUS.width - 12} 45V${TERMINUS.wallBottom}`} stroke="#706078" strokeWidth="5" />
+      <rect y={TERMINUS.wallBottom} width={artworkWidth} height={TERMINUS.platformEdgeY - TERMINUS.wallBottom} fill="#211c2a" />
+      <path d={`M0 ${TERMINUS.wallBottom}h${artworkWidth}`} stroke="#74657e" strokeWidth="3" />
+      {isTerminus && <g>
+        <path d={`M${artworkWidth - 30} 45V${TERMINUS.wallBottom}`} stroke="url(#terminus-metal)" strokeWidth="25" />
+        <path d={`M${artworkWidth - 12} 45V${TERMINUS.wallBottom}`} stroke="#706078" strokeWidth="5" />
+      </g>}
     </svg>
   )
 }
 
-function TerminusPlatform() {
+function TerminusPlatform({ worldWidth }) {
   return (
-    <svg className="terminus-platform" viewBox={`0 0 ${TERMINUS.width} ${TERMINUS.height}`} preserveAspectRatio="none" aria-hidden="true">
+    <svg className="terminus-platform" viewBox={`0 0 ${worldWidth} ${TERMINUS.height}`} preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <pattern id="terminus-yellow-edge" width="12" height="14" patternUnits="userSpaceOnUse">
           <rect width="12" height="14" fill="#ebc347" />
@@ -107,24 +115,27 @@ function TerminusPlatform() {
         </pattern>
         <linearGradient id="terminus-floor" x2="0" y2="1"><stop stopColor="#82748d" /><stop offset="1" stopColor="#5a4b65" /></linearGradient>
       </defs>
-      <rect y={TERMINUS.platformEdgeY} width={TERMINUS.width} height={TERMINUS.height - TERMINUS.platformEdgeY} fill="url(#terminus-floor)" />
-      <path d={`M0 700h${TERMINUS.width}M0 740h${TERMINUS.width}M0 779h${TERMINUS.width}`} stroke="#483950" strokeWidth="2" />
-      {Array.from({ length: 13 }, (_, index) => <path key={index} d={`M${index * 140 - 40} ${TERMINUS.platformEdgeY}l-70 ${TERMINUS.height - TERMINUS.platformEdgeY}`} stroke="#483950" strokeWidth="2" />)}
-      <rect y={TERMINUS.warningLineY} width={TERMINUS.width} height={TERMINUS.warningLineHeight} fill="url(#terminus-yellow-edge)" />
-      <path d={`M0 ${TERMINUS.warningLineY + TERMINUS.warningLineHeight + 1}h${TERMINUS.width}`} stroke="#35273e" strokeWidth="2" />
+      <rect y={TERMINUS.platformEdgeY} width={worldWidth} height={TERMINUS.height - TERMINUS.platformEdgeY} fill="url(#terminus-floor)" />
+      <path d={`M0 700h${worldWidth}M0 740h${worldWidth}M0 779h${worldWidth}`} stroke="#483950" strokeWidth="2" />
+      {Array.from({ length: Math.ceil(worldWidth / 140) + 1 }, (_, index) => <path key={index} d={`M${index * 140 - 40} ${TERMINUS.platformEdgeY}l-70 ${TERMINUS.height - TERMINUS.platformEdgeY}`} stroke="#483950" strokeWidth="2" />)}
+      <rect y={TERMINUS.warningLineY} width={worldWidth} height={TERMINUS.warningLineHeight} fill="url(#terminus-yellow-edge)" />
+      <path d={`M0 ${TERMINUS.warningLineY + TERMINUS.warningLineHeight + 1}h${worldWidth}`} stroke="#35273e" strokeWidth="2" />
     </svg>
   )
 }
 
-function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'Cui Station', arrivalJourney = null, onTravel }) {
+function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'Cui Station', project = null, arrivalJourney = null, onTravel }) {
   const isTerminus = variant === 'terminus'
   const hasIncomingJourney = Boolean(arrivalJourney)
   const [arrivalNotice, setArrivalNotice] = useState(null)
-  const [trainTrip, setTrainTrip] = useState(() => arrivalJourney ? { id: 'arrival', title: arrivalJourney.destination, arrival: true } : null)
+  const [trainTrip, setTrainTrip] = useState(() => arrivalJourney ? { id: 'arrival', title: arrivalJourney.destination, direction: arrivalJourney.direction === -1 ? -1 : 1, arrival: true } : null)
   const arrivingByTrain = Boolean(trainTrip?.arrival)
   const [trainPhase, setTrainPhase] = useState(hasIncomingJourney ? 'arriving' : 'none')
   const [riderState, setRiderState] = useState(hasIncomingJourney ? 'boarded' : 'platform')
   const [trainPassenger, setTrainPassenger] = useState(arrivalJourney?.passenger ?? null)
+  const [detailsOnRight] = useState(() => !isTerminus && Math.random() < 0.5)
+  const [worldWidth, setWorldWidth] = useState(TERMINUS.width)
+  const layoutOffset = isTerminus ? 0 : Math.max(0, (worldWidth - TERMINUS.width) / 2)
   const trainControllerRef = useRef(null)
   const tripIdRef = useRef(0)
   const viewportRef = useRef(null)
@@ -147,7 +158,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
   useEffect(() => {
     if (trainPhase !== 'gone' || arrivingByTrain || !trainTrip || !trainPassenger || !onTravel) return
     const timer = window.setTimeout(() => {
-      onTravel({ destination: trainTrip.title, passenger: trainPassenger })
+      onTravel({ destination: trainTrip.title, direction: trainTrip.direction, passenger: trainPassenger })
     }, 150)
     return () => window.clearTimeout(timer)
   }, [arrivingByTrain, onTravel, trainPassenger, trainPhase, trainTrip])
@@ -166,13 +177,13 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     document.body.style.overflow = 'hidden'
     mapDialogRef.current.showModal()
   }
-  const selectProject = (project) => {
-    mapDialogRef.current.close()
+  const selectProject = (destinationProject) => {
+    if (mapDialogRef.current.open) mapDialogRef.current.close()
     restorePageScroll()
     controlsRef.current?.resetForTrain()
-    setArrivalNotice(project.title)
+    setArrivalNotice(destinationProject.title)
     setTrainPhase('waiting')
-    setTrainTrip({ id: ++tripIdRef.current, title: project.title })
+    setTrainTrip({ id: ++tripIdRef.current, title: destinationProject.title, direction: projectTravelDirection(isTerminus ? null : project, destinationProject) })
   }
 
   const hideTooltip = () => { if (tooltipRef.current) tooltipRef.current.hidden = true }
@@ -216,7 +227,8 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     let walkerScale = boarded ? TERMINUS_TRAIN.passengerScale : 1
     let scale = viewport.clientHeight / TERMINUS.height
     let width = Math.max(TERMINUS.width, viewport.clientWidth / scale)
-    if (incomingPassenger) x = width - 70 - TERMINUS_TRAIN.length + incomingPassenger.doorCenter
+    setWorldWidth(width)
+    if (incomingPassenger) x = terminusTrainStopX(width, arrivalJourney.direction) + incomingPassenger.doorCenter
     let camera = terminusCamera(x, viewport.clientWidth / scale, width)
     let frame = null
     let lastTime = null
@@ -275,7 +287,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
           setRiderState('boarded')
         }
       } else if (!boarded) {
-        const next = stepTerminusWalk(x, { direction, target, width }, elapsed)
+        const next = stepTerminusWalk(x, { direction, target, width, allowLeftExit: isTerminus }, elapsed)
         heading = Math.sign(next.x - x)
         walking = heading !== 0
         x = next.x
@@ -299,7 +311,8 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     const moveTo = (destination) => {
       if (boarding !== null || disembarking !== null || pendingDoor !== null || boarded) return
       keys.clear()
-      target = destination <= 25 ? -TERMINUS.exitMargin : destination
+      target = !isTerminus ? Math.max(TERMINUS.wallInset, destination)
+        : destination <= 25 ? -TERMINUS.exitMargin : destination
       viewport.focus({ preventScroll: true })
       start()
     }
@@ -386,7 +399,8 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       const previousWidth = width
       scale = viewport.clientHeight / TERMINUS.height
       width = Math.max(TERMINUS.width, viewport.clientWidth / scale)
-      const shift = width - previousWidth
+      setWorldWidth(width)
+      const shift = trainControllerRef.current?.direction === -1 ? 0 : width - previousWidth
       if (boarding !== null || boarded) x += shift
       if (pendingDoor !== null) {
         pendingDoor += shift
@@ -435,20 +449,21 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       controlsRef.current = null
       restorePageScroll()
     }
-  }, [arrivalJourney, spawn, onExit])
+  }, [arrivalJourney, isTerminus, spawn, onExit])
 
   useEffect(() => {
     if (arrivingByTrain && trainPhase === 'open' && riderState === 'boarded') controlsRef.current?.showPassenger()
   }, [arrivingByTrain, riderState, trainPhase])
 
   return (
-    <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse. When train doors are open, use W or up arrow near a door to board, and S or down arrow to get off.`}
+    <div className="terminus-viewport" style={{ '--station-layout-offset': `${layoutOffset}px` }} ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. ${isTerminus ? 'Walk off the left edge to return to the concourse. ' : ''}When train doors are open, use W or up arrow near a door to board, and S or down arrow to get off.`}
       onPointerOver={updateTooltip} onPointerMove={updateTooltip} onPointerLeave={hideTooltip} onPointerDown={hideTooltip}
       onClick={(event) => { if (!mapDialogRef.current?.open && !event.target.closest('button, a') && event.clientY - event.currentTarget.getBoundingClientRect().top >= event.currentTarget.clientHeight * (TERMINUS.warningLineY + TERMINUS.warningLineHeight) / TERMINUS.height) controlsRef.current?.floorClick(event.clientX) }}>
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
-        <TerminusArtwork isTerminus={isTerminus} stationName={stationName} />
-        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={arrivingByTrain && trainPhase === 'open' ? null : trainPassenger} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
-        <TerminusPlatform />
+        <TerminusArtwork isTerminus={isTerminus} stationName={stationName} worldWidth={worldWidth} layoutOffset={layoutOffset} />
+        {!isTerminus && <ProjectStationDisplay project={project} onSelectProject={selectProject} canTravel={riderState === 'platform'} detailsOnRight={detailsOnRight} />}
+        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} direction={trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={arrivingByTrain && trainPhase === 'open' ? null : trainPassenger} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
+        <TerminusPlatform worldWidth={isTerminus ? TERMINUS.width : worldWidth} />
         {isTerminus && <button className="terminus-exit" type="button" onClick={onExit} aria-label="Exit to the concourse">EXIT</button>}
         <button className="terminus-map-trigger" type="button" onClick={openMap} disabled={riderState !== 'platform'} aria-label="Expand the Project Line map" aria-haspopup="dialog" />
         <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" data-onboard={hasIncomingJourney ? 'true' : 'false'} data-hidden-on-train={hasIncomingJourney ? 'true' : 'false'} aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
@@ -460,7 +475,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         </div>
         {trainPhase === 'open' && !arrivingByTrain && riderState === 'platform' && <button className="terminus-board-button" type="button" onClick={() => controlsRef.current?.boardNearest()}>Board train ↑</button>}
         {arrivingByTrain && trainPhase === 'open' && riderState === 'boarded' && <button className="terminus-board-button" type="button" onClick={() => controlsRef.current?.disembark()}>Get off train ↓</button>}
-        <p>{riderState === 'boarded' ? `On board · ${trainTrip?.title}` : riderState === 'boarding' ? 'Boarding…' : riderState === 'disembarking' ? 'Stepping off…' : 'A D / ← → to walk · left to concourse'}
+        <p>{riderState === 'boarded' ? `On board · ${trainTrip?.title}` : riderState === 'boarding' ? 'Boarding…' : riderState === 'disembarking' ? 'Stepping off…' : `A D / ← → to walk${isTerminus ? ' · left to concourse' : ''}`}
           {trainPhase === 'open' && !arrivingByTrain && riderState === 'platform' && <span>Click an open door or press W / ↑ nearby to board</span>}
           {arrivingByTrain && trainPhase === 'open' && riderState === 'boarded' && <span>S / ↓ to get off the train</span>}
         </p>

@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TERMINUS } from '../src/utils/terminusMovement.js'
-import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
+import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
+
+test('door positions are symmetric along the carriage and at opposite-direction stops', () => {
+  assert.deepEqual(TRAIN.doorCenters, TRAIN.doorCenters.map((center) => TRAIN.length - center).reverse())
+  for (const width of [TERMINUS.width, 2200]) {
+    const rightbound = terminusTrainDoors(width, 1)
+    const leftbound = terminusTrainDoors(width, -1)
+    assert.deepEqual(leftbound, rightbound.map((center) => width - center).reverse())
+  }
+})
 
 test('the train stays fully off-screen for three seconds', () => {
   for (const elapsed of [0, 1000, 2999]) {
@@ -13,16 +22,49 @@ test('the train stays fully off-screen for three seconds', () => {
   assert.equal(terminusTrainPose(3000).phase, 'arriving')
 })
 
-test('a requested train at the terminus fades out before entry and fades in as it arrives', () => {
-  assert.equal(terminusTrainPose(0).blackout, 0)
-  const fadeStart = TRAIN.arrivalDelay - TRAIN.requestFadeDuration
-  assert.equal(terminusTrainPose(fadeStart).blackout, 0)
-  assert.equal(terminusTrainPose(fadeStart + TRAIN.requestFadeDuration / 2).blackout, 0.5)
-  assert.equal(terminusTrainPose(TRAIN.arrivalDelay).blackout, 1)
-  assert.equal(terminusTrainPose(TRAIN.arrivalDelay + TRAIN.arrivalDuration / 2).blackout, 0.5)
-  const stopped = terminusTrainPose(TRAIN.arrivalDelay + TRAIN.arrivalDuration)
-  assert.equal(stopped.phase, 'stopped')
-  assert.equal(stopped.blackout, 0)
+test('summoning an empty train never fades the station while the character waits', () => {
+  const end = TRAIN.arrivalDelay + TRAIN.arrivalDuration + TRAIN.stopPause + TRAIN.doorDuration
+  for (const direction of [-1, 1]) {
+    for (let elapsed = 0; elapsed <= end; elapsed += 50) {
+      assert.equal(terminusTrainPose(elapsed, TERMINUS.width, { direction }).blackout, 0)
+    }
+  }
+})
+
+test('previous-station trains enter from the right and leave on the left, with matching doors at both stations', () => {
+  for (const width of [TERMINUS.width, 2200]) {
+    const options = { direction: -1 }
+    let previous = terminusTrainPose(TRAIN.arrivalDelay, width, options).x
+    assert.ok(previous > width)
+    for (let elapsed = 100; elapsed <= TRAIN.arrivalDuration; elapsed += 100) {
+      const requested = terminusTrainPose(TRAIN.arrivalDelay + elapsed, width, options)
+      const occupied = terminusTrainArrivalPose(elapsed, width, options)
+      assert.ok(requested.x < previous)
+      assert.equal(requested.x, occupied.x)
+      previous = requested.x
+    }
+    assert.equal(previous, 70)
+    assert.equal(previous, terminusTrainStopX(width, -1))
+    const doors = terminusTrainDoors(width, -1)
+    assert.ok(doors.length >= 2)
+    for (const door of doors) {
+      assert.ok(TRAIN.doorCenters.includes(door - previous))
+      assert.ok(door - TRAIN.doorWidth / 2 >= 0)
+      assert.ok(door + TRAIN.doorWidth / 2 <= width)
+    }
+    assert.equal(terminusTrainDeparturePose(0, width, options).x, previous)
+    const departureStart = TRAIN.doorDuration + TRAIN.departurePause
+    for (let elapsed = 100; elapsed <= TRAIN.departureDuration; elapsed += 100) {
+      const pose = terminusTrainDeparturePose(departureStart + elapsed, width, options)
+      assert.ok(pose.x < previous)
+      assert.equal(pose.doors, 0)
+      const empty = terminusTrainDeparturePose(departureStart + elapsed, width, { ...options, empty: true })
+      assert.equal(empty.x, pose.x)
+      assert.equal(empty.blackout, 0)
+      previous = pose.x
+    }
+    assert.ok(previous + TRAIN.length < 0)
+  }
 })
 
 test('the train travels left to right, decelerates, and stops before the end wall', () => {

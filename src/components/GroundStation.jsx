@@ -264,7 +264,7 @@ function GroundStation() {
   return (
     <section id="home" className="ground-station" aria-label="Explore the station">
       {route.scene === 'terminus' || route.scene === 'station'
-        ? <TerminusStation key={locationKey} spawn={route.spawn} onExit={exitTerminus} variant={route.scene} stationName={route.stationName} arrivalJourney={journey} onTravel={travelToProject} />
+        ? <TerminusStation key={locationKey} spawn={route.spawn} onExit={route.scene === 'terminus' ? exitTerminus : undefined} variant={route.scene} stationName={route.stationName} project={route.project} arrivalJourney={journey} onTravel={travelToProject} />
         : route.scene === 'concourse'
         ? <ConcourseStation spawn={route.spawn} onExit={exitConcourse} />
         : <FrontStation key={route.scene} scene={route.scene} spawn={route.spawn} onEnter={enterConcourse} />}

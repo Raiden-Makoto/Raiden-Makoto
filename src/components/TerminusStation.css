@@ -21,7 +21,7 @@
 .terminus-arrival-notice strong { font-weight: 700; font-synthesis: weight; }
 .terminus-exit { position: absolute; left: 48px; top: 80px; width: 104px; height: 36px; display: grid; place-items: center; padding: 0; border: 2px solid #f7f5f2; border-radius: 1px; background: #c3232a; color: #fff; font-family: Arial, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 2px; line-height: 1; cursor: pointer; }
 .terminus-exit:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.terminus-map-trigger { position: absolute; left: 592px; top: 280px; width: 520px; height: 220px; padding: 0; border: 0; border-radius: 3px; background: transparent; cursor: zoom-in; }
+.terminus-map-trigger { position: absolute; left: calc(var(--station-layout-offset, 0px) + 592px); top: 280px; width: 520px; height: 220px; padding: 0; border: 0; border-radius: 3px; background: transparent; cursor: zoom-in; }
 .terminus-map-trigger:hover, .terminus-map-trigger:focus-visible { background: #9862bd08; outline: 2px solid #a878cc; outline-offset: 3px; }
 .terminus-map-dialog { position: fixed; inset: 0; width: min(1280px, calc(100vw - 40px)); max-width: none; max-height: calc(100svh - 40px); margin: auto; padding: 12px; overflow: auto; border: 2px solid #8d769d; border-radius: 6px; background: #e3dce9; color: #493156; font-family: inherit; box-shadow: 0 20px 80px #150b2180; }
 .terminus-map-dialog::backdrop { background: #1c1427b8; }

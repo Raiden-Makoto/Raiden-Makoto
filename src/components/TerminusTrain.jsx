@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import StationCharacter from './StationCharacter'
 import doorChimeUrl from '../assets/sounds/doorchime.wav'
-import { TERMINUS_TRAIN, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose } from '../utils/terminusTrain'
+import { TERMINUS_TRAIN, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX } from '../utils/terminusTrain'
 
-function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null, arrivalMode = false, onTransitFrame, leaveEmpty = false }) {
+function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null, arrivalMode = false, onTransitFrame, leaveEmpty = false, direction = 1 }) {
   const trainRef = useRef(null)
   const [phase, setPhase] = useState(arrivalMode ? 'arriving' : 'waiting')
   const [worldWidth, setWorldWidth] = useState(null)
@@ -35,14 +35,14 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
         .then((data) => audioContext.decodeAudioData(data))
         .catch(() => null)
       : Promise.resolve(null)
-    const controller = { phase: currentPhase, x: terminusTrainPose(0, width).x, doors: terminusTrainDoors(width) }
+    const controller = { phase: currentPhase, direction, x: terminusTrainPose(0, width, { direction }).x, doors: terminusTrainDoors(width, direction) }
     controllerRef.current = controller
     onPhaseChange(currentPhase)
 
     const poseAt = (time) => {
-      if (departureStartedAt !== null) return terminusTrainDeparturePose(time - departureStartedAt, width, { empty: departingEmpty })
-      if (arrivalMode) return terminusTrainArrivalPose(time - arrivalStartedAt, width)
-      const pose = terminusTrainPose(time - arrivalStartedAt, width)
+      if (departureStartedAt !== null) return terminusTrainDeparturePose(time - departureStartedAt, width, { empty: departingEmpty, direction })
+      if (arrivalMode) return terminusTrainArrivalPose(time - arrivalStartedAt, width, { direction })
+      const pose = terminusTrainPose(time - arrivalStartedAt, width, { direction })
       return departureRequested ? { ...pose, phase: 'chiming' } : pose
     }
     const paint = (pose) => {
@@ -50,7 +50,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
       leaves.forEach((leaf) => leaf.setAttribute('transform', `translate(${Number(leaf.dataset.doorLeaf) * pose.doors * train.doorWidth / 2} 0)`))
       controller.phase = pose.phase
       controller.x = pose.x
-      controller.doors = terminusTrainDoors(width)
+      controller.doors = terminusTrainDoors(width, direction)
       onTransitFrame?.(pose)
       if (pose.phase !== currentPhase) {
         currentPhase = pose.phase
@@ -118,7 +118,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
       resizeObserver.disconnect()
       if (controllerRef.current === controller) controllerRef.current = null
     }
-  }, [arrivalMode, controllerRef, onPhaseChange, onTransitFrame, train])
+  }, [arrivalMode, controllerRef, direction, onPhaseChange, onTransitFrame, train])
 
   useEffect(() => {
     if (leaveEmpty) controllerRef.current?.depart({ empty: true })
@@ -145,21 +145,28 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
         </defs>
         <path d="M150 10H2370Q2460 10 2490 80L2514 177V335Q2514 363 2485 363H35Q6 363 6 335V177L30 80Q60 10 150 10Z" fill={`url(#${id}-body)`} stroke="#5e506c" strokeWidth="4" />
         <path d="M56 61Q93 18 168 18H2352q75 0 112 43" fill="none" stroke="#fbf7ff" strokeWidth="5" />
-        <path d="M22 214H2510v32H22Z" fill="#775094" />
-        <path d="M22 214H2510" stroke="#b895d4" strokeWidth="5" />
-        <path d="M22 279H2510M22 300H2510" stroke="#aaa0b5" strokeWidth="2" />
-        {[{ x: 490, width: 250 }, { x: 780, width: 250 }, { x: 1290, width: 250 }, { x: 1580, width: 250 }, { x: 2090, width: 235 }].map(({ x, width }) => (
-          <g key={x}>
-            <rect x={x} y="66" width={width} height="132" rx="12" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
-            <path d={`M${x + 16} 81h${width - 36}l-50 99h-${width - 70}Z`} fill="#d6bfec" opacity="0.1" />
+        <path d="M22 214H2498v32H22Z" fill="#775094" />
+        <path d="M22 214H2498" stroke="#b895d4" strokeWidth="5" />
+        <path d="M22 279H2498M22 300H2498" stroke="#aaa0b5" strokeWidth="2" />
+        {[-1, 1].map((side) => (
+          <g key={side} transform={side === -1 ? `translate(${train.length} 0) scale(-1 1)` : undefined}>
+            {[{ x: 192, width: 145 }, { x: 583, width: 250 }, { x: 887, width: 250 }].map(({ x, width }) => (
+              <g key={x}>
+                <rect x={x} y="66" width={width} height="132" rx="12" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
+                <path d={`M${x + 16} 81h${width - 36}l-50 99h-${width - 70}Z`} fill="#d6bfec" opacity="0.1" />
+              </g>
+            ))}
+            <path d="M2368 66h64q28 8 44 57l8 75h-116Z" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
           </g>
         ))}
-        <path d="M2368 66h64q28 8 44 57l8 75h-116Z" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
-        <path d="M2368 66h64q28 8 44 57l8 75h-116Z" transform="translate(2520 0) scale(-1 1)" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
-        <text x="115" y="239" fill="#f3e7fd" fontSize="18" fontFamily="inherit">M · CUI LINE</text>
-        <text x="2398" y="268" textAnchor="middle" fill="#574365" fontSize="20" fontFamily="inherit">01</text>
-        <rect x="2475" y="220" width="23" height="14" rx="4" fill="#f6f0de" stroke="#81758b" strokeWidth="2" />
-        <rect x="22" y="220" width="23" height="14" rx="4" fill="#bd3c4e" stroke="#81758b" strokeWidth="2" />
+        {[240, train.length - 240].map((x) => (
+          <g key={x} textAnchor="middle" fontFamily="inherit">
+            <text x={x} y="239" fill="#f3e7fd" fontSize="18">M · PROJECT LINE</text>
+            <text x={x} y="268" fill="#574365" fontSize="20">01</text>
+          </g>
+        ))}
+        <rect x="2475" y="220" width="23" height="14" rx="4" fill={direction === -1 ? '#bd3c4e' : '#f6f0de'} stroke="#81758b" strokeWidth="2" />
+        <rect x="22" y="220" width="23" height="14" rx="4" fill={direction === -1 ? '#f6f0de' : '#bd3c4e'} stroke="#81758b" strokeWidth="2" />
         {train.doorCenters.map((center, index) => {
           const left = center - train.doorWidth / 2
           const backLeft = left + 22
@@ -213,11 +220,11 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
         })}
       </svg>
       {phase === 'open' && !boarded && !arrivalMode && train.doorCenters.filter((center) => {
-        const x = center + worldWidth - 70 - train.length
+        const x = center + terminusTrainStopX(worldWidth, direction)
         return x >= train.doorWidth / 2 && x <= worldWidth - train.doorWidth / 2
       }).map((center) => (
         <button key={center} className="terminus-train-door" type="button" style={{ left: center - train.doorWidth / 2, top: train.doorTop, width: train.doorWidth, height: floor - train.doorTop }}
-          onClick={() => onBoard(center + trainRef.current.parentElement.clientWidth - 70 - train.length)} aria-label={`Board the train to ${destination} station`} />
+          onClick={() => onBoard(center + terminusTrainStopX(trainRef.current.parentElement.clientWidth, direction))} aria-label={`Board the train to ${destination} station`} />
       ))}
     </div>
   )

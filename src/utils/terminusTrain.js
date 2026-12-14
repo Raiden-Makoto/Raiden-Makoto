@@ -53,7 +53,7 @@ export function terminusTrainArrivalPose(elapsed, worldWidth = TERMINUS.width) {
   }
 }
 
-export function terminusTrainDeparturePose(elapsed, worldWidth = TERMINUS.width) {
+export function terminusTrainDeparturePose(elapsed, worldWidth = TERMINUS.width, { empty = false } = {}) {
   const train = TERMINUS_TRAIN
   const closed = clamp(elapsed / train.doorDuration, 0, 1)
   const departureStart = train.doorDuration + train.departurePause
@@ -62,7 +62,7 @@ export function terminusTrainDeparturePose(elapsed, worldWidth = TERMINUS.width)
   return {
     x: stopX + (train.length + 190) * travel ** 2,
     doors: 1 - closed,
-    blackout: travel,
+    blackout: empty ? 0 : travel,
     phase: closed < 1 ? 'closing' : elapsed < departureStart ? 'ready' : travel < 1 ? 'departing' : 'gone',
   }
 }
@@ -73,12 +73,25 @@ export function nearestTrainDoor(train, x, maxDistance = Infinity) {
   return Math.abs(door - x) <= maxDistance ? door : null
 }
 
+export function canDisembarkTrain(train, boarded) {
+  return Boolean(boarded && train?.phase === 'open')
+}
+
 export function trainBoardingPose(elapsed) {
   const progress = clamp(elapsed / TERMINUS_TRAIN.boardingDuration, 0, 1)
   const blend = progress * progress * (3 - 2 * progress)
   return {
     y: TERMINUS.floorY + (TERMINUS_TRAIN.floorY - TERMINUS_TRAIN.boardingDepth - TERMINUS.floorY) * blend,
     scale: 1 + (TERMINUS_TRAIN.passengerScale - 1) * blend,
+    progress,
+    done: progress === 1,
+  }
+}
+
+export function trainDisembarkingPose(elapsed) {
+  const progress = clamp(elapsed / TERMINUS_TRAIN.boardingDuration, 0, 1)
+  return {
+    ...trainBoardingPose((1 - progress) * TERMINUS_TRAIN.boardingDuration),
     progress,
     done: progress === 1,
   }

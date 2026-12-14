@@ -3,7 +3,7 @@ import StationCharacter from './StationCharacter'
 import doorChimeUrl from '../assets/sounds/doorchime.wav'
 import { TERMINUS_TRAIN, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose } from '../utils/terminusTrain'
 
-function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null, arrivalMode = false, onTransitFrame }) {
+function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, passenger = null, arrivalMode = false, onTransitFrame, leaveEmpty = false }) {
   const trainRef = useRef(null)
   const [phase, setPhase] = useState(arrivalMode ? 'arriving' : 'waiting')
   const [worldWidth, setWorldWidth] = useState(null)
@@ -20,13 +20,14 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
     const arrivalStartedAt = performance.now()
     let departureStartedAt = null
     let departureRequested = false
+    let departingEmpty = false
     let active = true
     let currentPhase = arrivalMode ? 'arriving' : 'waiting'
     let audioSource = null
     const abort = new AbortController()
-    const AudioContextClass = arrivalMode ? null : window.AudioContext || window.webkitAudioContext
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext
     const audioContext = AudioContextClass ? new AudioContextClass() : null
-    const fallbackAudio = arrivalMode || audioContext ? null : new Audio(doorChimeUrl)
+    const fallbackAudio = audioContext ? null : new Audio(doorChimeUrl)
     if (fallbackAudio) fallbackAudio.preload = 'auto'
     const chimeBuffer = audioContext
       ? fetch(doorChimeUrl, { signal: abort.signal })
@@ -39,7 +40,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
     onPhaseChange(currentPhase)
 
     const poseAt = (time) => {
-      if (departureStartedAt !== null) return terminusTrainDeparturePose(time - departureStartedAt, width)
+      if (departureStartedAt !== null) return terminusTrainDeparturePose(time - departureStartedAt, width, { empty: departingEmpty })
       if (arrivalMode) return terminusTrainArrivalPose(time - arrivalStartedAt, width)
       const pose = terminusTrainPose(time - arrivalStartedAt, width)
       return departureRequested ? { ...pose, phase: 'chiming' } : pose
@@ -71,9 +72,10 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
       // Resume during the boarding gesture; playback starts only after boarding finishes.
       if (audioContext) audioContext.resume().catch(() => {})
     }
-    controller.depart = async () => {
-      if (!active || arrivalMode || departureRequested || controller.phase !== 'open') return
+    controller.depart = async ({ empty = false } = {}) => {
+      if (!active || (arrivalMode && !empty) || departureRequested || controller.phase !== 'open') return
       departureRequested = true
+      departingEmpty = empty
       paint(poseAt(performance.now()))
       try {
         if (audioContext) {
@@ -119,8 +121,9 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
   }, [arrivalMode, controllerRef, onPhaseChange, onTransitFrame, train])
 
   useEffect(() => {
-    if (boarded && !arrivalMode) controllerRef.current?.depart()
-  }, [arrivalMode, boarded, controllerRef])
+    if (leaveEmpty) controllerRef.current?.depart({ empty: true })
+    else if (boarded && !arrivalMode) controllerRef.current?.depart()
+  }, [arrivalMode, boarded, controllerRef, leaveEmpty])
 
   return (
     <div className="terminus-train" ref={trainRef} style={{ top: train.roofY, width: train.length, height: train.height }} data-phase={phase}>
@@ -189,7 +192,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
                 </g>
                 {passenger && Math.abs(passenger.doorCenter - center) < 1 && (
                   <g className="terminus-train-passenger" transform={`translate(${center - 25 * passenger.height / 80} ${passenger.feetY - 75.75 * passenger.height / 80}) scale(${passenger.height / 80})`}>
-                    <StationCharacter />
+                    <StationCharacter width={50} height={80} />
                   </g>
                 )}
                 {[-1, 1].map((side) => {
@@ -209,7 +212,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
           )
         })}
       </svg>
-      {phase === 'open' && !boarded && train.doorCenters.filter((center) => {
+      {phase === 'open' && !boarded && !arrivalMode && train.doorCenters.filter((center) => {
         const x = center + worldWidth - 70 - train.length
         return x >= train.doorWidth / 2 && x <= worldWidth - train.doorWidth / 2
       }).map((center) => (

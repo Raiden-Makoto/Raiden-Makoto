@@ -1,6 +1,6 @@
-function StationCharacter() {
+function StationCharacter({ width = '100%', height = '100%' }) {
   return (
-    <svg className="station-walker-figure" viewBox="0 0 50 80" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="station-walker-figure" width={width} height={height} viewBox="0 0 50 80" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
       <g className="walker-body">
         <circle cx="25" cy="12" r="8" fill="#a878cc" />
         <path d="M25 22v23" />

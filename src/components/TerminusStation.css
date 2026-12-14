@@ -36,7 +36,7 @@
 .terminus-publication:hover, .terminus-publication:focus-visible { outline: 4px solid #a878cc; outline-offset: -4px; }
 .terminus-paper-tooltip { position: absolute; z-index: 10; max-width: calc(100% - 16px); padding: 8px 11px; border: 1px solid #ac89c4; border-radius: 4px; background: #2f223ef5; color: #f1e8f7; box-shadow: 0 3px 10px #21152b44; font-size: 12px; line-height: 1.4; pointer-events: none; }
 .terminus-world .station-walker { width: 178.125px; height: 285px; transform: translate(-50%, -100%) scale(var(--terminus-walker-scale, 1)); filter: drop-shadow(0 1px 1px #35203f); }
-.terminus-world .station-walker[data-onboard='true'] { visibility: hidden; }
+.terminus-world .station-walker[data-hidden-on-train='true'] { visibility: hidden; }
 .terminus-train-passenger { color: #f1e9f9; }
 .terminus-world .terminus-train-passenger .station-walker-figure { width: 50px; height: 80px; translate: none; }
 .terminus-train-passenger .walker-side-limbs { display: none; }

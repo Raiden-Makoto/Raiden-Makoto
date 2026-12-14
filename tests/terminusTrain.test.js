@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TERMINUS } from '../src/utils/terminusMovement.js'
-import { TERMINUS_TRAIN as TRAIN, nearestTrainDoor, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, trainBoardingPose } from '../src/utils/terminusTrain.js'
+import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
 
 test('the train stays fully off-screen for three seconds', () => {
   for (const elapsed of [0, 1000, 2999]) {
@@ -136,6 +136,46 @@ test('the destination arrival opens its doors and remains stopped indefinitely',
   assert.equal(ready.doors, 1)
   assert.equal(ready.blackout, 0)
   assert.deepEqual(terminusTrainArrivalPose(readyAt + 60000), ready)
+})
+
+test('the passenger can get off only when aboard and the doors are fully open', () => {
+  assert.equal(canDisembarkTrain(null, true), false)
+  assert.equal(canDisembarkTrain({ phase: 'open' }, false), false)
+  for (const phase of ['waiting', 'arriving', 'stopped', 'opening', 'chiming', 'closing', 'ready', 'departing', 'gone']) {
+    assert.equal(canDisembarkTrain({ phase }, true), false)
+  }
+  assert.equal(canDisembarkTrain({ phase: 'open' }, true), true)
+})
+
+test('getting off grows the passenger smoothly from the interior to the platform', () => {
+  const initial = trainDisembarkingPose(0)
+  assert.equal(initial.y, TRAIN.floorY - TRAIN.boardingDepth)
+  assert.equal(initial.scale, TRAIN.passengerScale)
+  assert.equal(initial.done, false)
+  let previous = initial
+  for (let elapsed = 20; elapsed < TRAIN.boardingDuration; elapsed += 20) {
+    const pose = trainDisembarkingPose(elapsed)
+    assert.ok(pose.y > previous.y)
+    assert.ok(pose.scale > previous.scale)
+    assert.equal(pose.done, false)
+    previous = pose
+  }
+  const final = trainDisembarkingPose(TRAIN.boardingDuration + 100)
+  assert.equal(final.y, TERMINUS.floorY)
+  assert.equal(final.scale, 1)
+  assert.equal(final.done, true)
+})
+
+test('an empty train departs without blacking out the station left behind', () => {
+  const end = TRAIN.doorDuration + TRAIN.departurePause + TRAIN.departureDuration
+  for (const elapsed of [0, TRAIN.doorDuration, end / 2, end]) {
+    const empty = terminusTrainDeparturePose(elapsed, TERMINUS.width, { empty: true })
+    const occupied = terminusTrainDeparturePose(elapsed)
+    assert.equal(empty.x, occupied.x)
+    assert.equal(empty.doors, occupied.doors)
+    assert.equal(empty.phase, occupied.phase)
+    assert.equal(empty.blackout, 0)
+  }
 })
 
 test('boarding moves farther into the carriage while shrinking continuously with depth', () => {

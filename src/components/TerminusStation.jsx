@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import StationCharacter from './StationCharacter'
 import ProjectLineMap from './ProjectLineMap'
 import TerminusTrain from './TerminusTrain'
-import { TERMINUS_TRAIN, nearestTrainDoor, trainBoardingPose } from '../utils/terminusTrain'
+import { TERMINUS_TRAIN, canDisembarkTrain, nearestTrainDoor, trainBoardingPose, trainDisembarkingPose } from '../utils/terminusTrain'
 import iticsePoster from '../assets/pubs/previews/ITiCSE_2026_Poster_653.png'
 import qce24Paper from '../assets/pubs/previews/QCE24Paper.png'
 import qce23Abstract from '../assets/pubs/previews/QCE23Abstract.png'
@@ -118,11 +118,12 @@ function TerminusPlatform() {
 
 function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'Cui Station', arrivalJourney = null, onTravel }) {
   const isTerminus = variant === 'terminus'
-  const arrivingByTrain = Boolean(arrivalJourney)
-  const [arrivalNotice, setArrivalNotice] = useState(arrivalJourney?.destination ?? null)
-  const [trainTrip, setTrainTrip] = useState(() => arrivalJourney ? { id: 'arrival', title: arrivalJourney.destination } : null)
-  const [trainPhase, setTrainPhase] = useState(arrivingByTrain ? 'arriving' : 'none')
-  const [riderState, setRiderState] = useState(arrivingByTrain ? 'boarded' : 'platform')
+  const hasIncomingJourney = Boolean(arrivalJourney)
+  const [arrivalNotice, setArrivalNotice] = useState(null)
+  const [trainTrip, setTrainTrip] = useState(() => arrivalJourney ? { id: 'arrival', title: arrivalJourney.destination, arrival: true } : null)
+  const arrivingByTrain = Boolean(trainTrip?.arrival)
+  const [trainPhase, setTrainPhase] = useState(hasIncomingJourney ? 'arriving' : 'none')
+  const [riderState, setRiderState] = useState(hasIncomingJourney ? 'boarded' : 'platform')
   const [trainPassenger, setTrainPassenger] = useState(arrivalJourney?.passenger ?? null)
   const trainControllerRef = useRef(null)
   const tripIdRef = useRef(0)
@@ -206,7 +207,10 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     let target = null
     let pendingDoor = null
     let boarding = null
+    let disembarking = null
+    let passengerVisible = false
     const incomingPassenger = arrivalJourney?.passenger
+    let incomingService = Boolean(incomingPassenger)
     let boarded = Boolean(incomingPassenger)
     let walkerY = boarded ? TERMINUS_TRAIN.floorY - TERMINUS_TRAIN.boardingDepth : TERMINUS.floorY
     let walkerScale = boarded ? TERMINUS_TRAIN.passengerScale : 1
@@ -223,8 +227,10 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       walker.style.left = `${x}px`
       walker.style.top = `${walkerY}px`
       walker.style.setProperty('--terminus-walker-scale', String(walkerScale))
-      walker.dataset.gait = boarding !== null || boarded ? 'depth' : 'side'
+      walker.dataset.gait = boarding !== null || disembarking !== null || boarded ? 'depth' : 'side'
       walker.dataset.onboard = String(boarded)
+      walker.dataset.hiddenOnTrain = String(boarded && !passengerVisible && disembarking === null)
+      walker.style.zIndex = boarded && walkerY <= TERMINUS_TRAIN.floorY ? '2' : '4'
       walker.dataset.walking = String(walking)
       if (heading) walker.dataset.facing = heading < 0 ? 'left' : 'right'
     }
@@ -234,7 +240,22 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       const direction = Number(rightKeys.some((key) => keys.has(key))) - Number(leftKeys.some((key) => keys.has(key)))
       let heading = 0
       let walking = false
-      if (boarding !== null) {
+      if (disembarking !== null) {
+        disembarking += elapsed * 1000
+        const pose = trainDisembarkingPose(disembarking)
+        walkerY = pose.y
+        walkerScale = pose.scale
+        walker.style.setProperty('--boarding-progress', String(1 - pose.progress))
+        walker.dataset.facing = 'right'
+        walking = !pose.done
+        if (pose.done) {
+          disembarking = null
+          boarded = false
+          passengerVisible = false
+          setTrainPassenger(null)
+          setRiderState('platform')
+        }
+      } else if (boarding !== null) {
         boarding += elapsed * 1000
         const pose = trainBoardingPose(boarding)
         walkerY = pose.y
@@ -271,12 +292,12 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       camera += (desired - camera) * (reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed * 4))
       if (Math.abs(desired - camera) < 0.15) camera = desired
       paint(walking, heading)
-      if (boarding !== null || keys.size || target !== null || camera !== desired) frame = window.requestAnimationFrame(tick)
+      if (boarding !== null || disembarking !== null || keys.size || target !== null || camera !== desired) frame = window.requestAnimationFrame(tick)
       else { frame = null; lastTime = null; walker.dataset.walking = 'false' }
     }
     const start = () => { if (frame === null) frame = window.requestAnimationFrame(tick) }
     const moveTo = (destination) => {
-      if (boarding !== null || pendingDoor !== null || boarded) return
+      if (boarding !== null || disembarking !== null || pendingDoor !== null || boarded) return
       keys.clear()
       target = destination <= 25 ? -TERMINUS.exitMargin : destination
       viewport.focus({ preventScroll: true })
@@ -293,11 +314,40 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         walker.style.setProperty('--boarding-progress', '0')
         setRiderState('platform')
       }
+      if (disembarking !== null) {
+        disembarking = null
+        walkerY = TERMINUS_TRAIN.floorY - TERMINUS_TRAIN.boardingDepth
+        walkerScale = TERMINUS_TRAIN.passengerScale
+        passengerVisible = true
+        walker.style.setProperty('--boarding-progress', '1')
+        setRiderState('boarded')
+      }
       paint(false)
       hideTooltip()
     }
+    const showPassenger = () => {
+      if (!incomingService || !boarded || disembarking !== null || trainControllerRef.current?.phase !== 'open') return
+      x = trainControllerRef.current.x + incomingPassenger.doorCenter
+      walkerY = incomingPassenger.feetY + TERMINUS_TRAIN.roofY
+      walkerScale = incomingPassenger.height / walker.offsetHeight
+      passengerVisible = true
+      walker.style.setProperty('--boarding-progress', '1')
+      paint(false)
+      start()
+    }
+    const disembark = () => {
+      if (!incomingService || disembarking !== null || !canDisembarkTrain(trainControllerRef.current, boarded)) return
+      showPassenger()
+      trainControllerRef.current.unlockAudio()
+      keys.clear()
+      target = null
+      disembarking = 0
+      setRiderState('disembarking')
+      viewport.focus({ preventScroll: true })
+      start()
+    }
     const board = (doorX) => {
-      if (boarding !== null || pendingDoor !== null || boarded) return
+      if (incomingService || boarding !== null || disembarking !== null || pendingDoor !== null || boarded) return
       const door = nearestTrainDoor(trainControllerRef.current, doorX, 1)
       if (door === null) return
       trainControllerRef.current.unlockAudio()
@@ -316,7 +366,8 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       if (mapDialogRef.current?.open) return
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.key.toLowerCase()
-      if (boarding !== null || pendingDoor !== null || boarded) {
+      if (key === 's' || key === 'arrowdown') { event.preventDefault(); disembark(); return }
+      if (boarding !== null || disembarking !== null || pendingDoor !== null || boarded) {
         if (['a', 'd', 'w', 'arrowleft', 'arrowright', 'arrowup'].includes(key)) event.preventDefault()
         return
       }
@@ -349,9 +400,14 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       stop,
       board,
       boardNearest,
+      showPassenger,
+      disembark,
       resetForTrain: () => {
         stop()
         boarded = false
+        incomingService = false
+        passengerVisible = false
+        disembarking = null
         setTrainPassenger(null)
         walkerY = TERMINUS.floorY
         walkerScale = 1
@@ -381,30 +437,36 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     }
   }, [arrivalJourney, spawn, onExit])
 
+  useEffect(() => {
+    if (arrivingByTrain && trainPhase === 'open' && riderState === 'boarded') controlsRef.current?.showPassenger()
+  }, [arrivingByTrain, riderState, trainPhase])
+
   return (
-    <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse. When train doors are open, use W or up arrow near a door to board.`}
+    <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse. When train doors are open, use W or up arrow near a door to board, and S or down arrow to get off.`}
       onPointerOver={updateTooltip} onPointerMove={updateTooltip} onPointerLeave={hideTooltip} onPointerDown={hideTooltip}
       onClick={(event) => { if (!mapDialogRef.current?.open && !event.target.closest('button, a') && event.clientY - event.currentTarget.getBoundingClientRect().top >= event.currentTarget.clientHeight * (TERMINUS.warningLineY + TERMINUS.warningLineHeight) / TERMINUS.height) controlsRef.current?.floorClick(event.clientX) }}>
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
         <TerminusArtwork isTerminus={isTerminus} stationName={stationName} />
-        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={trainPassenger} arrivalMode={arrivingByTrain} onTransitFrame={handleTransitFrame} />}
+        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={arrivingByTrain && trainPhase === 'open' ? null : trainPassenger} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
         <TerminusPlatform />
         {isTerminus && <button className="terminus-exit" type="button" onClick={onExit} aria-label="Exit to the concourse">EXIT</button>}
         <button className="terminus-map-trigger" type="button" onClick={openMap} disabled={riderState !== 'platform'} aria-label="Expand the Project Line map" aria-haspopup="dialog" />
-        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" data-onboard={arrivingByTrain ? 'true' : 'false'} aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
+        <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" data-onboard={hasIncomingJourney ? 'true' : 'false'} data-hidden-on-train={hasIncomingJourney ? 'true' : 'false'} aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
       </div>
       <div className="terminus-controls">
         <div className="station-walk-buttons">
           <button type="button" onClick={() => controlsRef.current?.moveBy(-180)} disabled={riderState !== 'platform'} aria-label="Walk left">←</button>
           <button type="button" onClick={() => controlsRef.current?.moveBy(180)} disabled={riderState !== 'platform'} aria-label="Walk right">→</button>
         </div>
-        {trainPhase === 'open' && riderState === 'platform' && <button className="terminus-board-button" type="button" onClick={() => controlsRef.current?.boardNearest()}>Board train ↑</button>}
-        <p>{riderState === 'boarded' ? `On board · ${trainTrip?.title}` : riderState === 'boarding' ? 'Boarding…' : 'A D / ← → to walk · left to concourse'}
-          {trainPhase === 'open' && riderState === 'platform' && <span>Click an open door or press W / ↑ nearby to board</span>}
+        {trainPhase === 'open' && !arrivingByTrain && riderState === 'platform' && <button className="terminus-board-button" type="button" onClick={() => controlsRef.current?.boardNearest()}>Board train ↑</button>}
+        {arrivingByTrain && trainPhase === 'open' && riderState === 'boarded' && <button className="terminus-board-button" type="button" onClick={() => controlsRef.current?.disembark()}>Get off train ↓</button>}
+        <p>{riderState === 'boarded' ? `On board · ${trainTrip?.title}` : riderState === 'boarding' ? 'Boarding…' : riderState === 'disembarking' ? 'Stepping off…' : 'A D / ← → to walk · left to concourse'}
+          {trainPhase === 'open' && !arrivingByTrain && riderState === 'platform' && <span>Click an open door or press W / ↑ nearby to board</span>}
+          {arrivingByTrain && trainPhase === 'open' && riderState === 'boarded' && <span>S / ↓ to get off the train</span>}
         </p>
       </div>
       {isTerminus && <div id="terminus-paper-tooltip" className="terminus-paper-tooltip" role="tooltip" ref={tooltipRef} hidden>click the poster to download and view the paper</div>}
-      {arrivalNotice && (
+      {arrivalNotice && riderState === 'platform' && (
         <div className="terminus-arrival-notice" role="status">
           <span>The train to <strong>{arrivalNotice}</strong> station {['stopped', 'opening', 'open'].includes(trainPhase) ? 'has arrived' : 'is arriving'}.</span>
           <button type="button" onClick={() => setArrivalNotice(null)} aria-label="Dismiss arrival notification">×</button>

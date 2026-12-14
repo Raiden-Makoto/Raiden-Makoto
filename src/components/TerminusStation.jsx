@@ -55,9 +55,9 @@ function PlatformDangerSign({ x }) {
   )
 }
 
-function TerminusArtwork() {
+function TerminusArtwork({ isTerminus, stationName }) {
   return (
-    <svg className="terminus-artwork" viewBox={`0 0 ${TERMINUS.width} ${TERMINUS.height}`} preserveAspectRatio="none" role="group" aria-label="Cui Station terminus, with two publication posters on each side of a smaller Project Line map and a yellow platform edge line.">
+    <svg className="terminus-artwork" viewBox={`0 0 ${TERMINUS.width} ${TERMINUS.height}`} preserveAspectRatio="none" role="group" aria-label={`${stationName}, with a Project Line map, two warning signs${isTerminus ? ', and four publication posters' : ''}.`}>
       <defs>
         <pattern id="terminus-wall" width="100" height="75" patternUnits="userSpaceOnUse">
           <rect width="100" height="75" fill="#b5afb9" stroke="#9a909f" />
@@ -74,19 +74,19 @@ function TerminusArtwork() {
         <path d="M578 118h52v52h-52Z" fill="#a878cc" />
         <path d="M578 118h15v52h-15Z" fill="#76528e" />
         <text x="604" y="154" textAnchor="middle" fill="#f5edf9" fontSize="29">M</text>
-        <text x="825" y="146" textAnchor="middle" fill="#f5edf9" fontSize="30">Cui Station</text>
-        <text x="825" y="165" textAnchor="middle" fill="#c8afd9" fontSize="9" letterSpacing="3">TERMINUS</text>
+        <text x="825" y={isTerminus ? 146 : 154} textAnchor="middle" fill="#f5edf9" fontSize={Math.min(30, 540 / stationName.length)}>{stationName}</text>
+        {isTerminus && <text x="825" y="165" textAnchor="middle" fill="#c8afd9" fontSize="9" letterSpacing="3">TERMINUS</text>}
       </g>
 
-      <PublicationPoster x={48} preview={iticsePoster} pdf={iticsePdf} number={0} label="ITiCSE 2026 poster" />
+      {isTerminus && <PublicationPoster x={48} preview={iticsePoster} pdf={iticsePdf} number={0} label="ITiCSE 2026 poster" />}
       <PlatformDangerSign x={278} />
-      <PublicationPoster x={356} preview={qce24Paper} pdf={qce24Pdf} number={1} label="QCE 2024 paper" />
+      {isTerminus && <PublicationPoster x={356} preview={qce24Paper} pdf={qce24Pdf} number={1} label="QCE 2024 paper" />}
 
       <g transform="translate(52 -70)"><ProjectLineMap /></g>
 
-      <PublicationPoster x={1128} preview={qce23Abstract} pdf={qce23Pdf} number={2} label="QCE 2023 abstract" />
+      {isTerminus && <PublicationPoster x={1128} preview={qce23Abstract} pdf={qce23Pdf} number={2} label="QCE 2023 abstract" />}
       <PlatformDangerSign x={1358} />
-      <PublicationPoster x={1436} preview={jeiPaper} pdf={jeiPdf} number={3} label="Journal of Emerging Investigators paper" />
+      {isTerminus && <PublicationPoster x={1436} preview={jeiPaper} pdf={jeiPdf} number={3} label="Journal of Emerging Investigators paper" />}
 
       <rect y={TERMINUS.wallBottom} width={TERMINUS.width} height={TERMINUS.platformEdgeY - TERMINUS.wallBottom} fill="#211c2a" />
       <path d={`M0 ${TERMINUS.wallBottom}h${TERMINUS.width}`} stroke="#74657e" strokeWidth="3" />
@@ -116,7 +116,8 @@ function TerminusPlatform() {
   )
 }
 
-function TerminusStation({ spawn, onExit }) {
+function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'Cui Station' }) {
+  const isTerminus = variant === 'terminus'
   const [arrivalNotice, setArrivalNotice] = useState(null)
   const [trainTrip, setTrainTrip] = useState(null)
   const [trainPhase, setTrainPhase] = useState('none')
@@ -361,14 +362,14 @@ function TerminusStation({ spawn, onExit }) {
   }, [spawn, onExit])
 
   return (
-    <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label="Terminus. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse. When train doors are open, use W or up arrow near a door to board."
+    <div className="terminus-viewport" ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. Walk off the left edge to return to the concourse. When train doors are open, use W or up arrow near a door to board.`}
       onPointerOver={updateTooltip} onPointerMove={updateTooltip} onPointerLeave={hideTooltip} onPointerDown={hideTooltip}
       onClick={(event) => { if (!mapDialogRef.current?.open && !event.target.closest('button, a') && event.clientY - event.currentTarget.getBoundingClientRect().top >= event.currentTarget.clientHeight * (TERMINUS.warningLineY + TERMINUS.warningLineHeight) / TERMINUS.height) controlsRef.current?.floorClick(event.clientX) }}>
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
-        <TerminusArtwork />
+        <TerminusArtwork isTerminus={isTerminus} stationName={stationName} />
         {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} controllerRef={trainControllerRef} onPhaseChange={setTrainPhase} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} passenger={trainPassenger} />}
         <TerminusPlatform />
-        <button className="terminus-exit" type="button" onClick={onExit} aria-label="Exit to the concourse">EXIT</button>
+        {isTerminus && <button className="terminus-exit" type="button" onClick={onExit} aria-label="Exit to the concourse">EXIT</button>}
         <button className="terminus-map-trigger" type="button" onClick={openMap} disabled={riderState !== 'platform'} aria-label="Expand the Project Line map" aria-haspopup="dialog" />
         <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
       </div>
@@ -382,7 +383,7 @@ function TerminusStation({ spawn, onExit }) {
           {trainPhase === 'open' && riderState === 'platform' && <span>Click an open door or press W / ↑ nearby to board</span>}
         </p>
       </div>
-      <div id="terminus-paper-tooltip" className="terminus-paper-tooltip" role="tooltip" ref={tooltipRef} hidden>click the poster to download and view the paper</div>
+      {isTerminus && <div id="terminus-paper-tooltip" className="terminus-paper-tooltip" role="tooltip" ref={tooltipRef} hidden>click the poster to download and view the paper</div>}
       {arrivalNotice && (
         <div className="terminus-arrival-notice" role="status">
           <span>The train to <strong>{arrivalNotice}</strong> station {['stopped', 'opening', 'open'].includes(trainPhase) ? 'has arrived' : 'is arriving'}.</span>

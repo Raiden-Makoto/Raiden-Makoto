@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { STATION_ROUTES, stationRouteForPath } from '../src/utils/stationRoutes.js'
+import { PROJECT_STATION_ROUTES, STATION_ROUTES, projectStationPath, stationRouteForPath } from '../src/utils/stationRoutes.js'
 import { advanceExplorer } from '../src/utils/stationMovement.js'
 import { CONCOURSE, stepConcourseWalk } from '../src/utils/concourseMovement.js'
 
@@ -11,6 +11,8 @@ test('direct station URLs select the correct scene', () => {
   assert.equal(stationRouteForPath('/terminus').scene, 'terminus')
   assert.equal(stationRouteForPath('/terminus/').scene, 'terminus')
   assert.equal(stationRouteForPath('/platform').path, '/terminus')
+  assert.equal(stationRouteForPath('/station').scene, 'station')
+  assert.equal(stationRouteForPath('/station/').path, '/station')
 })
 
 test('root and unknown URLs resolve to the home entrance', () => {
@@ -19,10 +21,24 @@ test('root and unknown URLs resolve to the home entrance', () => {
 })
 
 test('station destinations stay relative to the current domain', () => {
-  for (const route of Object.values(STATION_ROUTES)) {
+  for (const route of [...Object.values(STATION_ROUTES), ...PROJECT_STATION_ROUTES]) {
     assert.ok(route.path.startsWith('/'))
     assert.ok(!route.path.startsWith('//'))
     assert.ok(!route.path.includes(':'))
+  }
+})
+
+test('each project resolves to a unique station URL and station name', () => {
+  const paths = PROJECT_STATION_ROUTES.map((route) => route.path)
+  assert.equal(new Set(paths).size, paths.length)
+  assert.ok(paths.includes('/station/hikarilm'))
+  for (const route of PROJECT_STATION_ROUTES) {
+    assert.equal(projectStationPath(route.project), route.path)
+    assert.equal(stationRouteForPath(route.path), route)
+    assert.equal(stationRouteForPath(`${route.path}/`), route)
+    assert.equal(route.scene, 'station')
+    assert.equal(route.stationName, `${route.project.title} Station`)
+    assert.deepEqual(route.spawn, STATION_ROUTES.terminus.spawn)
   }
 })
 

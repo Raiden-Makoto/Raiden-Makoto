@@ -15,8 +15,8 @@ function subscribe(onChange) {
 const getPathname = () => window.location.pathname
 const getServerPathname = () => '/home'
 
-function navigateStation(scene, replace = false) {
-  const route = STATION_ROUTES[scene]
+function navigateStation(sceneOrPath, replace = false) {
+  const route = STATION_ROUTES[sceneOrPath] || (typeof sceneOrPath === 'string' && sceneOrPath.startsWith('/') ? stationRouteForPath(sceneOrPath) : null)
   if (!route || window.location.pathname === route.path) return
   const destination = route.path + window.location.search + (replace ? window.location.hash : '')
   if (replace) window.history.replaceState(window.history.state, '', destination)
@@ -39,8 +39,8 @@ export default function useStationRoute() {
   const route = stationRouteForPath(pathname, typeof window === 'undefined' ? null : window.history.state?.stationFrom)
 
   useEffect(() => {
-    if (pathname !== route.path) navigateStation(route.scene, true)
-  }, [pathname, route.path, route.scene])
+    if (pathname !== route.path) navigateStation(route.path, true)
+  }, [pathname, route.path])
 
   return { route, navigate: navigateStation, backToEntrance }
 }

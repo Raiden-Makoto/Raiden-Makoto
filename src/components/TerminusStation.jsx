@@ -487,7 +487,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
         <TerminusArtwork isTerminus={isTerminus} stationName={stationName} worldWidth={worldWidth} layoutOffset={layoutOffset} />
         {!isTerminus && <ProjectStationDisplay project={project} onSelectProject={selectProject} canTravel={riderState === 'platform'} detailsOnRight={detailsOnRight} />}
-        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} direction={trainTrip.direction} arrivalDirection={trainTrip.arrivalDirection ?? trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={handleTrainPhaseChange} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
+        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} direction={isTerminus && arrivingByTrain ? -1 : trainTrip.direction} arrivalDirection={trainTrip.arrivalDirection ?? trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={handleTrainPhaseChange} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
         <TerminusPlatform worldWidth={isTerminus ? TERMINUS.width : worldWidth} />
         {isTerminus
           ? <button className="terminus-exit" type="button" onClick={onExit} disabled={riderState !== 'platform'} aria-label="Exit to the concourse">EXIT</button>

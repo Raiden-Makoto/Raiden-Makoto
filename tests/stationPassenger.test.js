@@ -177,9 +177,12 @@ function stationHarness(direction, passenger = null, { variant = 'station' } = {
     get rider() { return hooks.store.states[3] },
     get passenger() { return hooks.store.states[4] },
     select() {
+      let selectProject
       visit(tree, (node) => {
-        if (node.props.onSelectProject) node.props.onSelectProject({ title: direction === -1 ? 'QNetGAN (v3)' : 'HikariLM' })
+        selectProject ??= node.props.onSelectProject ?? node.props.onProjectSelect
       })
+      assert.ok(selectProject, 'A project station selector must be available')
+      selectProject({ title: direction === -1 ? 'QNetGAN (v3)' : 'HikariLM' })
       render()
     },
     setTrainPhase(phase) { trainProps.controllerRef.current.phase = phase; trainProps.onPhaseChange(phase); render() },
@@ -312,6 +315,29 @@ test('End Ride queues behind the departing train, then returns the passenger to 
     terminus.exitButton.props.onClick()
     assert.equal(terminus.exits, 1)
   } finally { terminus.cleanup() }
+})
+
+test('the terminus sends its empty train left, then summons the next outbound service from the left', () => {
+  for (const arrivalDirection of [-1, 1]) {
+    const passenger = { doorCenter: 1260, height: 222.3, feetY: 306 }
+    const terminus = stationHarness(arrivalDirection, passenger, { variant: 'terminus' })
+    try {
+      assert.equal(terminus.train.arrivalDirection, arrivalDirection)
+      assert.equal(terminus.train.direction, -1)
+      assert.equal(terminus.train.leaveEmpty, false)
+      terminus.openDoors()
+      terminus.dom['terminus-viewport'].events.keydown({ key: 's', preventDefault() {} })
+      terminus.render()
+      terminus.advanceUntil('platform')
+      assert.equal(terminus.train.leaveEmpty, true)
+      assert.equal(terminus.train.controllerRef.current.departureDirection, -1)
+      terminus.finishTrain()
+      terminus.select()
+      assert.equal(terminus.train.arrivalMode, false)
+      assert.equal(terminus.train.arrivalDirection, 1)
+      assert.equal(terminus.train.direction, 1)
+    } finally { terminus.cleanup() }
+  }
 })
 
 test('blur and focus changes never cancel or snap a character during a door crossing', () => {

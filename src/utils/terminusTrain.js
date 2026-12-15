@@ -23,8 +23,8 @@ export const TERMINUS_TRAIN = {
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
 export function returnTrainDirections(lastDepartureDirection = -1) {
-  const direction = lastDepartureDirection === 1 ? 1 : -1
-  return { arrivalDirection: -direction, direction }
+  const lastDeparture = lastDepartureDirection === 1 ? 1 : -1
+  return { arrivalDirection: -lastDeparture, direction: -1 }
 }
 
 export function terminusTrainStopX(worldWidth = TERMINUS.width, direction = 1) {

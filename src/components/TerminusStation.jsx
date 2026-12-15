@@ -491,7 +491,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         <TerminusPlatform worldWidth={isTerminus ? TERMINUS.width : worldWidth} />
         {isTerminus
           ? <button className="terminus-exit" type="button" onClick={onExit} disabled={riderState !== 'platform'} aria-label="Exit to the concourse">EXIT</button>
-          : <button className="terminus-exit station-end-ride" type="button" onClick={() => requestTrain(TERMINUS_DESTINATION, lastDepartureDirectionRef.current)} disabled={riderState !== 'platform' || queuedTripRef.current?.title === TERMINUS_DESTINATION || (!arrivingByTrain && trainTrip?.title === TERMINUS_DESTINATION && trainPhase !== 'gone')} aria-label="Call a train back to the terminus">End Ride</button>}
+          : <button className="terminus-exit station-end-ride" type="button" onClick={() => requestTrain(TERMINUS_DESTINATION, -1)} disabled={riderState !== 'platform' || queuedTripRef.current?.title === TERMINUS_DESTINATION || (!arrivingByTrain && trainTrip?.title === TERMINUS_DESTINATION && trainPhase !== 'gone')} aria-label="Call a train back to the terminus">End Ride</button>}
         <button className="terminus-map-trigger" type="button" onClick={openMap} disabled={riderState !== 'platform'} aria-label="Expand the Project Line map" aria-haspopup="dialog" />
         <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" data-onboard={hasIncomingJourney ? 'true' : 'false'} aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>
       </div>

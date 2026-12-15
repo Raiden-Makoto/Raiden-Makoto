@@ -284,7 +284,7 @@ test('End Ride queues behind the departing train, then returns the passenger to 
     assert.equal(station.train.leaveEmpty, true)
     station.finishTrain()
     assert.equal(station.train.destination, TERMINUS_DESTINATION)
-    assert.equal(station.train.direction, 1)
+    assert.equal(station.train.direction, -1)
     assert.equal(station.train.arrivalDirection, -1)
     assert.equal(station.train.arrivalMode, false)
     assert.deepEqual(station.journeys, [], 'Summoning a train must not navigate before boarding and departure')
@@ -295,7 +295,7 @@ test('End Ride queues behind the departing train, then returns the passenger to 
     assert.equal(station.journeys.length, 1)
     journey = station.journeys[0]
     assert.equal(journeyStationPath(journey), '/terminus')
-    assert.equal(journey.direction, 1)
+    assert.equal(journey.direction, -1)
   } finally { station.cleanup() }
 
   const terminus = stationHarness(journey.direction, journey.passenger, { variant: 'terminus' })
@@ -351,7 +351,7 @@ test('blur and focus changes never cancel or snap a character during a door cros
 })
 
 for (const lastDeparture of [-1, 1]) {
-  test(`End Ride returns from the side of the last ${lastDeparture === -1 ? 'leftbound' : 'rightbound'} departure, then reverses`, () => {
+  test(`End Ride approaches opposite the last ${lastDeparture === -1 ? 'leftbound' : 'rightbound'} departure and takes the passenger left to the terminus`, () => {
     const visitor = { doorCenter: 1260, height: 222.3, feetY: 306 }
     const station = stationHarness(lastDeparture, visitor)
     try {
@@ -370,16 +370,16 @@ for (const lastDeparture of [-1, 1]) {
         station.endRide()
       }
       assert.equal(station.train.arrivalDirection, -lastDeparture)
-      assert.equal(station.train.direction, lastDeparture)
+      assert.equal(station.train.direction, -1)
       assert.equal(station.train.controllerRef.current.direction, -lastDeparture)
-      assert.equal(station.train.controllerRef.current.departureDirection, lastDeparture)
+      assert.equal(station.train.controllerRef.current.departureDirection, -1)
       station.openDoors()
       station.board()
       station.advanceUntil('boarded')
       const doorwayX = terminusTrainStopX(TERMINUS.width, -lastDeparture) + station.passenger.doorCenter
       assert.ok(station.dom['station-walker'].style.transform.startsWith(`translate3d(${doorwayX}px, 646px, 0)`))
       station.finishTrain()
-      assert.equal(station.journeys[0].direction, lastDeparture)
+      assert.equal(station.journeys[0].direction, -1)
       assert.equal(journeyStationPath(station.journeys[0]), '/terminus')
       station.checkCharacter()
     } finally { station.cleanup() }

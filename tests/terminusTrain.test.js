@@ -136,12 +136,12 @@ test('departure closes the sliding doors while the train stays stopped', () => {
   assert.equal(closed.blackout, 0)
 })
 
-test('an exit train can reverse after arrival without jumping, and clears the platform at every width', () => {
+test('a return train always leaves left from its pickup position without jumping', () => {
   for (const width of [TERMINUS.width, 2200, 3200]) {
     for (const lastDeparture of [-1, 1]) {
       const { arrivalDirection, direction } = returnTrainDirections(lastDeparture)
       assert.equal(arrivalDirection, -lastDeparture)
-      assert.equal(direction, lastDeparture)
+      assert.equal(direction, -1)
       const readyAt = TRAIN.arrivalDelay + TRAIN.arrivalDuration + TRAIN.stopPause + TRAIN.doorDuration
       const start = terminusTrainPose(TRAIN.arrivalDelay, width, { direction: arrivalDirection })
       const ready = terminusTrainPose(readyAt, width, { direction: arrivalDirection })
@@ -154,11 +154,11 @@ test('an exit train can reverse after arrival without jumping, and clears the pl
       let previous = ready.x
       for (let elapsed = 100; elapsed <= TRAIN.departureDuration; elapsed += 100) {
         const pose = terminusTrainDeparturePose(departureStart + elapsed, width, options)
-        assert.equal(Math.sign(pose.x - previous), lastDeparture)
+        assert.equal(Math.sign(pose.x - previous), -1)
         assert.equal(pose.doors, 0)
         previous = pose.x
       }
-      assert.ok(lastDeparture === -1 ? previous + TRAIN.length < 0 : previous > width)
+      assert.ok(previous + TRAIN.length < 0)
     }
   }
 })

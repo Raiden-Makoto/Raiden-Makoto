@@ -1,23 +1,15 @@
-# PersonalWebsite
+# HELLO THERE! 👋
 
-An interactive train-station portfolio built with React and Vite.
+READ THIS!!
 
-```sh
-npm ci
-npm run dev
-```
+<!--- ## GitHub Stats
+![Raiden's GitHub stats](https://github-readme-stats.vercel.app/api?username=Raiden-Makoto&show_icons=true&theme=highcontrast)
+[![Top Langs](https://github-readme-stats.vercel.app/api/top-langs/?username=Raiden-Makoto&theme=highcontrast)](https://github.com/anuraghazra/github-readme-stats)
+--->
 
-The development server runs on port 4000. Routes include `/home`, `/concourse`,
-`/terminus`, and `/station/<project-slug>`.
+Pins below :)
 
-Set `VITE_ABOUT_ME`, `VITE_EDUCATION`, `VITE_LINKEDIN_URL`, and `VITE_GITHUB_URL`
-in a local `.env` file. Project content lives in `src/data/projects.js`; publication
-PDFs and poster previews live in `src/assets/pubs`.
 
-```sh
-npm run lint
-npm test
-npm run build
-```
 
-The build writes `dist/`, including entry pages for direct station URLs.
+[![GitHub Streak](https://streak-stats.demolab.com?user=Raiden-Makoto&theme=dark&background=45%2C7900EB%2CD874EB)](https://git.io/streak-stats)
+

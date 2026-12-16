@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { isProjectUpcoming } from '../utils/projectDates'
 import { createWorkTrainTraffic, WORK_TRAIN, workTrainX } from '../utils/workTrain'
+import { createWorkTrainAudio } from '../utils/workTrainAudio'
+import hornUrl from '../assets/sounds/K5LA.mp3'
+import bellUrl from '../assets/sounds/EBell.mp3'
 import './StationWorkTrain.css'
 
 const nextStationDirections = new Map()
@@ -20,7 +23,19 @@ function StationWorkTrain({ project, passengerTrainActive, trafficRef }) {
     let passStartX = 0
     let width = element.parentElement.clientWidth
     let active = true
+    let entryTimer = null
+    let exitTimer = null
+    const sound = createWorkTrainAudio({ hornUrl, bellUrl, AudioContextClass: window.AudioContext || window.webkitAudioContext })
+    const unlockAudio = () => sound.unlock()
+    window.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true })
+    window.addEventListener('keydown', unlockAudio, { capture: true })
+    const clearSoundTimers = () => {
+      if (entryTimer !== null) window.clearTimeout(entryTimer)
+      if (exitTimer !== null) window.clearTimeout(exitTimer)
+      entryTimer = exitTimer = null
+    }
     const moveFrom = (x) => {
+      clearSoundTimers()
       passStartX = x
       const endX = passDirection === 1 ? Math.max(x, width + WORK_TRAIN.clearance) : Math.min(x, -WORK_TRAIN.length - WORK_TRAIN.clearance)
       element.style.transform = `translate3d(${x}px, 0, 0)`
@@ -29,11 +44,21 @@ function StationWorkTrain({ project, passengerTrainActive, trafficRef }) {
         { transform: `translate3d(${endX}px, 0, 0)` },
       ], { duration: Math.abs(endX - x) / WORK_TRAIN.speed * 1000, easing: 'linear', fill: 'forwards' })
       animation = motion
+      const entryDistance = passDirection === 1 ? -x - WORK_TRAIN.length : x - width
+      const exitDistance = passDirection === 1 ? width - x : x + WORK_TRAIN.length
+      if (exitDistance <= 0) sound.leave()
+      else {
+        if (entryDistance <= 0) sound.enter()
+        else entryTimer = window.setTimeout(() => { entryTimer = null; sound.enter() }, entryDistance / WORK_TRAIN.speed * 1000)
+        exitTimer = window.setTimeout(() => { exitTimer = null; sound.leave() }, exitDistance / WORK_TRAIN.speed * 1000)
+      }
       motion.onfinish = () => {
         if (!active || animation !== motion) return
         element.style.visibility = 'hidden'
         animation = null
         motion.cancel()
+        clearSoundTimers()
+        sound.finish()
         nextStationDirections.set(project.title, -passDirection)
         traffic.finishPass()
       }
@@ -45,6 +70,7 @@ function StationWorkTrain({ project, passengerTrainActive, trafficRef }) {
       busy: busyRef.current,
       canPass: () => !document.hidden && isProjectUpcoming(project),
       onPass(direction) {
+        sound.summon()
         artwork.setAttribute('transform', direction === 1 ? `translate(${WORK_TRAIN.length} 0) scale(-1 1)` : '')
         // Keep lettering outside the mirrored artwork: only its position changes.
         for (const label of labelsRef.current.querySelectorAll('text')) {
@@ -73,6 +99,10 @@ function StationWorkTrain({ project, passengerTrainActive, trafficRef }) {
       active = false
       traffic.dispose()
       animation?.cancel()
+      clearSoundTimers()
+      sound.dispose()
+      window.removeEventListener('pointerdown', unlockAudio, true)
+      window.removeEventListener('keydown', unlockAudio, true)
       resizeObserver.disconnect()
       element.style.visibility = 'hidden'
       if (trafficRef.current === traffic) trafficRef.current = null

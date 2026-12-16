@@ -58,7 +58,7 @@ const bundle = await build({
     }))
   } }],
   bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic', write: false,
-  loader: { '.css': 'empty', '.png': 'dataurl', '.pdf': 'dataurl', '.wav': 'dataurl' },
+  loader: { '.css': 'empty', '.png': 'dataurl', '.pdf': 'dataurl', '.wav': 'dataurl', '.mp3': 'dataurl' },
 })
 const bundlePath = path.join(temporary, 'station.cjs')
 writeFileSync(bundlePath, bundle.outputFiles[0].text)

@@ -2,9 +2,7 @@ export const projects = [
   {
     title: "HikariLM",
     description: `HikariLM is a local AI chat app and code editor for Apple Silicon Macs.
-    It runs one large MLX model at a time, with Qwen3 14B for chat, Gemma 4 Coder for code,
-    and Gemma 4 OptiQ for reading images. Attach documents, generate and edit images with FLUX.2
-    and LoRA support, dictate with Whisper, or hear replies with Kokoro. Chats and files stay on your Mac.`,
+    It runs one large MLX model at a time, with Qwen3.5-9B for chat and image handling, Gemma 4 Coder for code, and DeepSeek-V4-Pro-Qwen3.5-9B for deep reasoning. Attach documents, generate and edit images with FLUX.2. Chats and files stay on your Mac.`,
     technologies: ["Python", "Bash", "Node.js", "HTML/CSS"],
     image: "hikarilm.svg",
     projectUrl: "https://github.com/Raiden-Makoto/HikariLM",

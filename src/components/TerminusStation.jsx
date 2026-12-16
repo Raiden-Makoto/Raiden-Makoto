@@ -3,6 +3,7 @@ import StationCharacter from './StationCharacter'
 import ProjectLineMap from './ProjectLineMap'
 import ProjectStationDisplay from './ProjectStationDisplay'
 import TerminusTrain from './TerminusTrain'
+import StationWorkTrain from './StationWorkTrain'
 import { TERMINUS_TRAIN, canDisembarkTrain, nearestTrainDoor, returnTrainDirections, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../utils/terminusTrain'
 import { PROJECT_LINE_PROJECTS, projectTravelDirection } from '../utils/projectLine'
 import { projectLineLayout } from '../utils/projectLineLayout'
@@ -152,6 +153,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
   const mapDialogRef = useRef(null)
   const bodyOverflowRef = useRef(null)
   const transitFadeRef = useRef(null)
+  const workTrainTrafficRef = useRef(null)
 
   const handleTrainPhaseChange = useCallback((phase) => {
     setTrainPhase(phase)
@@ -206,10 +208,14 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       queuedTripRef.current = { title, direction }
       return
     }
-    controlsRef.current?.resetForTrain()
-    setTrainPhase('waiting')
-    const directions = title === TERMINUS_DESTINATION ? returnTrainDirections(lastDepartureDirectionRef.current) : { direction, arrivalDirection: direction }
-    setTrainTrip({ id: ++tripIdRef.current, title, ...directions })
+    const summon = () => {
+      controlsRef.current?.resetForTrain()
+      setTrainPhase('waiting')
+      const directions = title === TERMINUS_DESTINATION ? returnTrainDirections(lastDepartureDirectionRef.current) : { direction, arrivalDirection: direction }
+      setTrainTrip({ id: ++tripIdRef.current, title, ...directions })
+    }
+    if (workTrainTrafficRef.current) workTrainTrafficRef.current.reserve(summon)
+    else summon()
   }
   const selectProject = (destinationProject) => requestTrain(destinationProject.title, projectTravelDirection(isTerminus ? null : project, destinationProject))
 
@@ -490,6 +496,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
         <TerminusArtwork isTerminus={isTerminus} stationName={stationName} worldWidth={worldWidth} layoutOffset={layoutOffset} />
         {!isTerminus && <ProjectStationDisplay project={project} onSelectProject={selectProject} canTravel={riderState === 'platform'} detailsOnRight={detailsOnRight} />}
+        {!isTerminus && <StationWorkTrain project={project} passengerTrainActive={trainPhase !== 'none' && trainPhase !== 'gone'} trafficRef={workTrainTrafficRef} />}
         {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} direction={isTerminus && arrivingByTrain ? -1 : trainTrip.direction} arrivalDirection={trainTrip.arrivalDirection ?? trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={handleTrainPhaseChange} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
         <TerminusPlatform worldWidth={isTerminus ? TERMINUS.width : worldWidth} />
         {isTerminus

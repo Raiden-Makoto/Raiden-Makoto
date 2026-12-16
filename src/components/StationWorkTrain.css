@@ -1,0 +1,2 @@
+.station-work-train { position: absolute; left: 0; z-index: 2; visibility: hidden; pointer-events: none; will-change: transform; }
+.station-work-train > svg { display: block; width: 100%; height: 100%; }

@@ -45,3 +45,8 @@ export function isProjectUpcoming(project, today = getTodayEST()) {
   return Boolean(releaseDate && releaseDate > today)
 }
 
+export function daysUntilProjectRelease(project, today = getTodayEST()) {
+  const releaseDate = parseDateEST(project?.releaseDate)
+  return releaseDate ? Math.max(0, Math.ceil((releaseDate - today) / 86400000)) : 0
+}
+

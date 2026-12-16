@@ -1,17 +1,38 @@
+import { useEffect, useState } from 'react'
 import ProjectCard from './ProjectCard'
+import StationConstruction, { StationConstructionCones } from './StationConstruction'
 import { neighboringProjects } from '../utils/projectLine'
-import { isProjectUpcoming } from '../utils/projectDates'
+import { getTodayEST, isProjectUpcoming } from '../utils/projectDates'
 import './ProjectStationDisplay.css'
 
 function ProjectStationDisplay({ project, onSelectProject, canTravel, detailsOnRight = false }) {
   const { previous, next } = neighboringProjects(project)
-  const upcoming = isProjectUpcoming(project)
+  const [today, setToday] = useState(getTodayEST)
+  const upcoming = isProjectUpcoming(project, today)
+
+  useEffect(() => {
+    if (!upcoming) return
+    const update = () => {
+      const next = getTodayEST()
+      setToday((previous) => previous.getTime() === next.getTime() ? previous : next)
+    }
+    const timer = window.setInterval(update, 60000)
+    window.addEventListener('focus', update)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', update) }
+  }, [upcoming])
 
   return (
     <div className="station-project-display" data-details-side={detailsOnRight ? 'right' : 'left'}>
-      {!upcoming && <section className="station-project-details" aria-label={project ? `${project.title} project details` : 'Project details'}>
-        {project ? <ProjectCard project={project} /> : <div className="station-project-placeholder">Project details</div>}
-      </section>}
+      <section className="station-project-details" aria-label={upcoming ? 'Station under construction' : project ? `${project.title} project details` : 'Project details'}>
+        {upcoming ? <StationConstruction project={project} today={today} /> : project ? <ProjectCard project={project} /> : <div className="station-project-placeholder">Project details</div>}
+      </section>
+      {upcoming && <>
+        <section className="station-construction-opposite" aria-label="Station under construction">
+          <StationConstruction project={project} today={today} variant="barrier" />
+        </section>
+        <StationConstructionCones />
+        <StationConstructionCones opposite />
+      </>}
       {!upcoming && (!project || project.image) && <figure className="station-project-image">
         {project?.image
           ? <img src={`/${project.image}`} alt={`${project.title} preview`} />

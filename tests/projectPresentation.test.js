@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { projectLineLayout } from '../src/utils/projectLineLayout.js'
-import { isProjectUpcoming } from '../src/utils/projectDates.js'
+import { daysUntilProjectRelease, isProjectUpcoming } from '../src/utils/projectDates.js'
 
 test('map geometry grows with project count without clipping stations or the extension', () => {
   let previousWidth = 0
@@ -35,4 +35,13 @@ test('future projects become available on their release date', () => {
   assert.equal(isProjectUpcoming(project, new Date('2026-12-31T05:00:00Z')), true)
   assert.equal(isProjectUpcoming(project, new Date('2027-01-01T05:00:00Z')), false)
   assert.equal(isProjectUpcoming({}), false)
+})
+
+test('grand-opening countdown counts calendar days across the year boundary and stops at zero', () => {
+  const project = { releaseDate: '2027-01-01' }
+  assert.equal(daysUntilProjectRelease(project, new Date('2026-12-15T05:00:00Z')), 17)
+  assert.equal(daysUntilProjectRelease(project, new Date('2026-12-31T05:00:00Z')), 1)
+  assert.equal(daysUntilProjectRelease(project, new Date('2027-01-01T05:00:00Z')), 0)
+  assert.equal(daysUntilProjectRelease(project, new Date('2027-01-02T05:00:00Z')), 0)
+  assert.equal(daysUntilProjectRelease({}), 0)
 })

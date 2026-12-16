@@ -413,10 +413,14 @@ for (const lastDeparture of [-1, 1]) {
 }
 
 
-test('future stations show neither project details nor an image, even if one is configured', () => {
+test('future stations replace private project content with a framed construction display and cones', () => {
   const project = { title: 'Future project', releaseDate: '2999-01-01', description: 'Private description', technologies: ['Private stack'], image: 'future.png', projectUrl: 'https://example.com/private' }
   const html = displayMarkup(project)
-  for (const forbidden of ['station-project-details', 'station-project-image', '<img', 'Private description', 'Private stack', 'example.com/private', 'Something awesome', 'Project image']) assert.ok(!html.includes(forbidden), forbidden)
+  assert.equal((html.match(/class="station-construction-poster"/g) || []).length, 2)
+  assert.ok(html.includes('worker digging beside traffic cones'))
+  assert.ok(html.includes('Construction barricade with a hard hat and striped safety rails'))
+  for (const expected of ['station-project-details', 'station-construction-poster', 'This station is under construction', 'Grand opening:', 'station-construction-cones', 'dateTime="2999-01-01"']) assert.ok(html.includes(expected), expected)
+  for (const forbidden of ['station-project-image', '<img', 'Private description', 'Private stack', 'example.com/private', 'Something awesome', 'Project image']) assert.ok(!html.includes(forbidden), forbidden)
   assert.equal(cardMarkup(project), '')
 })
 
@@ -425,4 +429,5 @@ test('released projects without images retain their details without an empty ima
   assert.ok(html.includes('Public description'))
   assert.ok(html.includes('View Project'))
   assert.ok(!html.includes('station-project-image'))
+  assert.ok(!html.includes('station-construction'))
 })

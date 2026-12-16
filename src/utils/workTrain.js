@@ -1,4 +1,4 @@
-export const WORK_TRAIN = { length: 1200, height: 380, roofY: 340, speed: 270, clearance: 100 }
+export const WORK_TRAIN = { length: 1620, height: 380, roofY: 340, speed: 270, clearance: 100 }
 
 export function workTrainX(distance, worldWidth, direction) {
   return direction === -1 ? worldWidth + WORK_TRAIN.clearance - distance : -WORK_TRAIN.length - WORK_TRAIN.clearance + distance

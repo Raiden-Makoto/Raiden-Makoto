@@ -116,13 +116,13 @@ function StationWorkTrain({ project, passengerTrainActive, trafficRef }) {
 
   return (
     <div className="station-work-train" ref={elementRef} style={{ top: WORK_TRAIN.roofY, width: WORK_TRAIN.length, height: WORK_TRAIN.height }} aria-hidden="true">
-      <svg viewBox="0 0 1200 380">
+      <svg viewBox={`0 0 ${WORK_TRAIN.length} ${WORK_TRAIN.height}`}>
         <g ref={artworkRef}>
           <g fill="#302f32" stroke="#17171a" strokeWidth="4">
-            {[176, 246, 600, 670, 856, 1082].map((x) => <g key={x}><circle cx={x} cy="337" r="28" /><circle cx={x} cy="337" r="12" fill="#77777a" /></g>)}
-            <path d="M120 294h596v35H120Zm689-7h330v32H809Z" fill="#666266" />
+            {[176, 246, 600, 670, 856, 1082, 1276, 1502].map((x) => <g key={x}><circle cx={x} cy="337" r="28" /><circle cx={x} cy="337" r="12" fill="#77777a" /></g>)}
+            <path d="M120 294h596v35H120Zm689-7h330v32H809Zm420 0h330v32h-330Z" fill="#666266" />
           </g>
-          <path d="M720 293h90m-752 0H20m1118 0h42" stroke="#4b484b" strokeWidth="16" />
+          <path d="M720 293h90m-752 0H20m1118 0h102m318 0h62" stroke="#4b484b" strokeWidth="16" />
           <path d="m42 277 82-22h603v42H63Z" fill="#e6b724" stroke="#805f19" strokeWidth="4" />
           <path d="M75 172h94V51h157v64h388v159H75Z" fill="#edc52c" stroke="#97751b" strokeWidth="4" />
           <path d="M160 51V27h174v24Zm190 49h355l17 18H350Z" fill="#4b484b" stroke="#302d30" strokeWidth="4" />
@@ -147,10 +147,25 @@ function StationWorkTrain({ project, passengerTrainActive, trafficRef }) {
           <path d="M883 181v-10h16v10" fill="none" stroke="#57504a" strokeWidth="5" />
           <path d="M968 247h135v14H968Zm10-15h116v13H978Zm-10-15h135v13H968Z" fill="#827a6d" stroke="#514c43" strokeWidth="3" />
           <path d="M1002 214v49m66-49v49" stroke="#e6c56e" strokeWidth="5" />
+          <g aria-label="Flatbed wagon carrying a purple portable toilet">
+            <path d="M1208 263h369v27h-369Z" fill="#d6aa23" stroke="#805f19" strokeWidth="4" />
+            <path d="M1223 264v-54m339 54v-54m-339 10h339" fill="none" stroke="#c9bd93" strokeWidth="5" />
+            <path d="M1322 51h141v205h-141Z" fill="#9862bd" stroke="#624478" strokeWidth="4" />
+            <path d="M1443 51h20v205h-20Z" fill="#75528f" />
+            <path d="M1317 55V43q5-20 30-20h86q25 0 35 20v12Z" fill="#d8c4e7" stroke="#624478" strokeWidth="4" strokeLinejoin="round" />
+            <rect x="1334" y="69" width="105" height="179" rx="6" fill="#ab80c7" stroke="#624478" strokeWidth="4" />
+            <path d="M1352 82h69m-69 7h69m-69 7h69" stroke="#624478" strokeWidth="3" />
+            <rect x="1365" y="104" width="43" height="31" rx="4" fill="#f1eaf6" />
+            <path d="M1424 158v28" stroke="#f1eaf6" strokeWidth="6" strokeLinecap="round" />
+            <circle cx="1424" cy="149" r="4" fill="#493156" />
+            <path d="M1348 148v84m8-84v84m49-84v84m8-84v84" stroke="#9862bd" strokeWidth="3" />
+            <path d="M1317 253h152v10h-152Z" fill="#493156" />
+          </g>
         </g>
         <g ref={labelsRef} fill="#4c411e" textAnchor="middle">
           <text data-x="465" x="465" y="149" fontSize="13">M · WORK SERVICE</text>
           <text data-x="205" x="205" y="252" fontSize="18">076</text>
+          <text data-x="1386" x="1386" y="126" fontSize="18" fill="#624478">WC</text>
         </g>
       </svg>
     </div>

@@ -1,13 +1,8 @@
-import { getTodayEST, parseDateEST } from '../utils/projectDates'
+import { isProjectUpcoming } from '../utils/projectDates'
 
 function ProjectCard({ project }) {
-  // Use EST for consistent date comparison
-  const todayEST = getTodayEST()
-  const releaseDateEST = parseDateEST(project.releaseDate)
-  const isFuture = releaseDateEST && releaseDateEST > todayEST
-  
-  const displayDescription = isFuture ? "Something awesome is in development!" : project.description
-  const displayTech = isFuture ? "???" : (project.technologies && project.technologies.length > 0 ? project.technologies.join(', ') : '')
+  if (isProjectUpcoming(project)) return null
+  const displayTech = project.technologies?.join(', ') || ''
   
   return (
     <article className="project-card" aria-label={project.title}>
@@ -15,8 +10,8 @@ function ProjectCard({ project }) {
         <div className="project-tech">
           <strong>Tech Stack:</strong> {displayTech}
         </div>
-        <p>{displayDescription}</p>
-        {!isFuture && project.projectUrl && (
+        <p>{project.description}</p>
+        {project.projectUrl && (
           <div className="demo-container">
             <a href={project.projectUrl} target="_blank" rel="noopener noreferrer" className="demo-tag">
               {project.demoAvailable ? 'Demo Available' : 'View Project'}

@@ -1,5 +1,13 @@
 export const projects = [
   {
+    title: "TG2Scout",
+    description: `A reproducible molecular-generation workflow investigating human TG2 inhibitors for celiac disease. Uses R and SQL in DuckDB to curate assay measurements and select six reference compounds, then pretrained REINVENT4 Mol2Mol to generate candidates with traceable provenance. Structural checks retained 54 candidates distinct from the references. Experimental TG2 structures guide receptor selection; covalent docking validation is ongoing.`,
+    technologies: ["R", "SQL", "DuckDB", "Python", "REINVENT4", "RDKit", "PyTorch"],
+    projectUrl: "https://github.com/Raiden-Makoto/TG2Scout",
+    demoAvailable: false,
+    releaseDate: "2027-01-01",
+  },
+  {
     title: "HikariLM",
     description: `HikariLM is a local AI chat app and code editor for Apple Silicon Macs.
     It runs one large MLX model at a time, with Qwen3.5-9B for chat and image handling, Gemma 4 Coder for code, and DeepSeek-V4-Pro-Qwen3.5-9B for deep reasoning. Attach documents, generate and edit images with FLUX.2. Chats and files stay on your Mac.`,
@@ -7,7 +15,7 @@ export const projects = [
     image: "hikarilm.svg",
     projectUrl: "https://github.com/Raiden-Makoto/HikariLM",
     demoAvailable: false,
-    releaseDate: "2026-10-29",
+    releaseDate: "2026-11-01",
   },
   {
     title: "sherLock - GenAI Genesis 26",

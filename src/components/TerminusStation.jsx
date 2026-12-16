@@ -4,7 +4,8 @@ import ProjectLineMap from './ProjectLineMap'
 import ProjectStationDisplay from './ProjectStationDisplay'
 import TerminusTrain from './TerminusTrain'
 import { TERMINUS_TRAIN, canDisembarkTrain, nearestTrainDoor, returnTrainDirections, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../utils/terminusTrain'
-import { projectTravelDirection } from '../utils/projectLine'
+import { PROJECT_LINE_PROJECTS, projectTravelDirection } from '../utils/projectLine'
+import { projectLineLayout } from '../utils/projectLineLayout'
 import { TERMINUS_DESTINATION } from '../utils/stationRoutes'
 import iticsePoster from '../assets/pubs/previews/ITiCSE_2026_Poster_653.png'
 import qce24Paper from '../assets/pubs/previews/QCE24Paper.png'
@@ -16,6 +17,8 @@ import qce23Pdf from '../assets/pubs/QCE23Abstract.pdf'
 import jeiPdf from '../assets/pubs/JEIPaper.pdf'
 import { TERMINUS, stepTerminusWalk, terminusCamera } from '../utils/terminusMovement'
 import './TerminusStation.css'
+
+const mapLayout = projectLineLayout(PROJECT_LINE_PROJECTS)
 
 function PublicationPoster({ x, preview, pdf, number, label }) {
   return (
@@ -519,7 +522,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
         onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) event.currentTarget.close() }}>
         <button className="terminus-map-close" type="button" onClick={() => mapDialogRef.current.close()} aria-label="Close the Project Line map">×</button>
         <div className="terminus-map-canvas">
-          <svg viewBox="534 344 532 232" role="group" aria-label="Project Line. Select a project title." fontFamily="inherit"><ProjectLineMap interactive onProjectSelect={selectProject} /></svg>
+          <svg viewBox={`534 344 ${mapLayout.width + 12} ${mapLayout.height + 12}`} style={{ minWidth: Math.max(820, mapLayout.width * 1.5) }} role="group" aria-label="Project Line. Select a project title." fontFamily="inherit"><ProjectLineMap interactive onProjectSelect={selectProject} /></svg>
         </div>
       </dialog>
     </div>

@@ -1,20 +1,22 @@
 import ProjectCard from './ProjectCard'
 import { neighboringProjects } from '../utils/projectLine'
+import { isProjectUpcoming } from '../utils/projectDates'
 import './ProjectStationDisplay.css'
 
 function ProjectStationDisplay({ project, onSelectProject, canTravel, detailsOnRight = false }) {
   const { previous, next } = neighboringProjects(project)
+  const upcoming = isProjectUpcoming(project)
 
   return (
     <div className="station-project-display" data-details-side={detailsOnRight ? 'right' : 'left'}>
-      <section className="station-project-details" aria-label={project ? `${project.title} project details` : 'Project details'}>
+      {!upcoming && <section className="station-project-details" aria-label={project ? `${project.title} project details` : 'Project details'}>
         {project ? <ProjectCard project={project} /> : <div className="station-project-placeholder">Project details</div>}
-      </section>
-      <figure className="station-project-image">
+      </section>}
+      {!upcoming && (!project || project.image) && <figure className="station-project-image">
         {project?.image
           ? <img src={`/${project.image}`} alt={`${project.title} preview`} />
           : <div className="station-project-placeholder">Project image</div>}
-      </figure>
+      </figure>}
       <button className="station-project-nav station-project-previous" type="button" disabled={!canTravel || !previous}
         onClick={() => onSelectProject(previous)} aria-label={previous ? `Request a train to ${previous.title} station` : 'No previous project station'}>
         <span className="station-project-nav-arrow" aria-hidden="true">←</span>

@@ -46,7 +46,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const temporary = mkdtempSync(path.join(tmpdir(), 'station-passenger-test-'))
 const bundle = await build({
   stdin: {
-    contents: "import Station from './src/components/TerminusStation.jsx'; import Train from './src/components/TerminusTrain.jsx'; import {renderToStaticMarkup} from 'react-dom/server'; import {createElement} from 'react'; import * as hooks from 'passenger-test-hooks'; export {Station,hooks}; export const trainMarkup = () => renderToStaticMarkup(createElement(Train,{destination:'Test',controllerRef:{current:null},onPhaseChange:()=>{},boarded:false}));",
+    contents: "import Station from './src/components/TerminusStation.jsx'; import Train from './src/components/TerminusTrain.jsx'; import Display from './src/components/ProjectStationDisplay.jsx'; import Card from './src/components/ProjectCard.jsx'; import {renderToStaticMarkup} from 'react-dom/server'; import {createElement} from 'react'; import * as hooks from 'passenger-test-hooks'; export {Station,hooks}; export const displayMarkup = project => renderToStaticMarkup(createElement(Display,{project,canTravel:true})); export const cardMarkup = project => renderToStaticMarkup(createElement(Card,{project})); export const trainMarkup = () => renderToStaticMarkup(createElement(Train,{destination:'Test',controllerRef:{current:null},onPhaseChange:()=>{},boarded:false}));",
     resolveDir: root,
   },
   plugins: [{ name: 'capture-station-hooks', setup(builder) {
@@ -62,7 +62,7 @@ const bundle = await build({
 })
 const bundlePath = path.join(temporary, 'station.cjs')
 writeFileSync(bundlePath, bundle.outputFiles[0].text)
-const { Station, hooks, trainMarkup } = createRequire(import.meta.url)(bundlePath)
+const { Station, hooks, trainMarkup, displayMarkup, cardMarkup } = createRequire(import.meta.url)(bundlePath)
 after(() => rmSync(temporary, { recursive: true, force: true }))
 
 function visit(node, callback) {
@@ -411,3 +411,18 @@ for (const lastDeparture of [-1, 1]) {
     } finally { station.cleanup() }
   })
 }
+
+
+test('future stations show neither project details nor an image, even if one is configured', () => {
+  const project = { title: 'Future project', releaseDate: '2999-01-01', description: 'Private description', technologies: ['Private stack'], image: 'future.png', projectUrl: 'https://example.com/private' }
+  const html = displayMarkup(project)
+  for (const forbidden of ['station-project-details', 'station-project-image', '<img', 'Private description', 'Private stack', 'example.com/private', 'Something awesome', 'Project image']) assert.ok(!html.includes(forbidden), forbidden)
+  assert.equal(cardMarkup(project), '')
+})
+
+test('released projects without images retain their details without an empty image panel', () => {
+  const html = displayMarkup({ title: 'Released project', releaseDate: '2000-01-01', description: 'Public description', technologies: ['R'], projectUrl: 'https://example.com/project' })
+  assert.ok(html.includes('Public description'))
+  assert.ok(html.includes('View Project'))
+  assert.ok(!html.includes('station-project-image'))
+})

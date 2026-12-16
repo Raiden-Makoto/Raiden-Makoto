@@ -40,3 +40,8 @@ export const parseDateEST = (dateString) => {
   return new Date(Date.UTC(year, month - 1, day, 5, 0, 0, 0))
 }
 
+export function isProjectUpcoming(project, today = getTodayEST()) {
+  const releaseDate = parseDateEST(project?.releaseDate)
+  return Boolean(releaseDate && releaseDate > today)
+}
+

@@ -5,7 +5,15 @@ export const projects = [
     technologies: ["R", "SQL", "DuckDB", "Python", "REINVENT4", "RDKit", "PyTorch"],
     projectUrl: "https://github.com/Raiden-Makoto/TG2Scout",
     demoAvailable: false,
-    releaseDate: "2027-01-01",
+    releaseDate: "2027-01-11",
+  },
+  {
+    title: "QQwen3.5 Spam",
+    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head) for spam detection (binary classification), but with a twist! Cayley Unitary Adapters are inserted in several locations to investigate their effect on model performance. More details to follow.`,
+    technologies: ["Python", "PyTorch", "Transformers", "Qiskit"],
+    projectUrl: "https://github.com/Raiden-Makoto/QQwen3.5-Spam",
+    demoAvailable: false,
+    releaseDate: "2026-12-23",
   },
   {
     title: "HikariLM",

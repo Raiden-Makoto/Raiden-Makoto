@@ -9,7 +9,7 @@ export const projects = [
   },
   {
     title: "QQwen3.5 Spam",
-    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head) for spam detection but with a twist! Two Cayley Unitary Adapters are hidden among the attention layers to investigate their effect on model performance. More details to follow.`,
+    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head) for multi-class spam detection, but with a twist! Two Cayley Unitary Adapters (CUAs) are hidden among the attention layers to investigate whether they can provide meaningful performance improvements. CUA execution is simulated  with realistic IBM Heron noise. Details to follow!`,
     technologies: ["Python", "PyTorch", "Transformers", "Qiskit"],
     projectUrl: "https://github.com/Raiden-Makoto/QQwen3.5-Spam",
     demoAvailable: false,

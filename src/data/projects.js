@@ -9,21 +9,21 @@ export const projects = [
   },
   {
     title: "QQwen3.5 Spam",
-    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head) for spam detection (binary classification), but with a twist! Cayley Unitary Adapters are inserted in several locations to investigate their effect on model performance. More details to follow.`,
+    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head) for spam detection but with a twist! Two Cayley Unitary Adapters are hidden among the attention layers to investigate their effect on model performance. More details to follow.`,
     technologies: ["Python", "PyTorch", "Transformers", "Qiskit"],
     projectUrl: "https://github.com/Raiden-Makoto/QQwen3.5-Spam",
     demoAvailable: false,
-    releaseDate: "2026-12-23",
+    releaseDate: "2026-12-28",
   },
   {
     title: "HikariLM",
     description: `HikariLM is a local AI chat app and code editor for Apple Silicon Macs.
-    It runs one large MLX model at a time, with Qwen3.5-9B for chat and image handling, Gemma 4 Coder for code, and DeepSeek-V4-Pro-Qwen3.5-9B for deep reasoning. Attach documents, generate and edit images with FLUX.2. Chats and files stay on your Mac.`,
+    It runs one large MLX model at a time, with Qwen3.5-9B for chat and image handling, Gemma 4 Coder for code, and DeepSeek-V4-Pro-Qwen3.5-9B for deep reasoning. Attach documents, generate and edit images with FLUX.2. Chats and files stay on your Mac. Models mentioned above are recommendations; you can use any local model that fits in your RAM.`,
     technologies: ["Python", "Bash", "Node.js", "HTML/CSS"],
     image: "hikarilm.svg",
     projectUrl: "https://github.com/Raiden-Makoto/HikariLM",
     demoAvailable: false,
-    releaseDate: "2026-11-01",
+    releaseDate: "2026-11-11",
   },
   {
     title: "sherLock - GenAI Genesis 26",
@@ -51,7 +51,7 @@ export const projects = [
   },
   {
     title: "WheresMyBus 2.0",
-    description: `WheresMyBus is full-stack transit tracking platform that processes live GTFS-RT
+    description: `A is full-stack transit tracking platform that processes live GTFS-RT
     telemetry and service advisories, transforming raw transit data into sub-second, actionable insights for TTC users.`,
     technologies: ["React", "FastAPI", "Docker", "SupaBase", "SQL"],
     image: "900express.png",

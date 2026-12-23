@@ -26,17 +26,6 @@ export const projects = [
     releaseDate: "2026-11-11",
   },
   {
-    title: "sherLock - GenAI Genesis 26",
-    description: `A Multimodal agentic system that proactively stops financial
-    fraud by analyzing web pages for scam signals and live audio for deepfakes, using WhisperAI
-    and Qwen2.5-3b-Instruct.`,
-    technologies: ["Python", "Transformers", "Swift", "JavaScript"],
-    image: "sherlock.png",
-    projectUrl: "https://youtu.be/yn6imJyccLo",
-    demoAvailable: true,
-    releaseDate: "2026-03-15",
-  },
-  {
     title: "QwenInferenceEngine",
     description: `A custom-built, highly optimized Large Language Model inference engine for Apple Silicon,
     written entirely from scratch in Swift and Metal. This project bypasses standard heavyweight wrappers

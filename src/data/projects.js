@@ -9,7 +9,7 @@ export const projects = [
   },
   {
     title: "QQwen3.5 Spam",
-    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head) for multi-class spam detection, but with a twist! Two Cayley Unitary Adapters (CUAs) are hidden among the attention layers to investigate whether they can provide meaningful performance improvements. CUA execution is simulated  with realistic IBM Heron noise. Details to follow!`,
+    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head), with in-block Cayley Unitary Adapters (CUAs) injected right before SwiGLUMLPs to investigate their benefits for model performance. CUA execution is simulated using Qiskit Aer with realistic IBM Heron noise. Details to follow!`,
     technologies: ["Python", "PyTorch", "Transformers", "Qiskit"],
     projectUrl: "https://github.com/Raiden-Makoto/QQwen3.5-Spam",
     demoAvailable: false,
@@ -40,24 +40,22 @@ export const projects = [
   },
   {
     title: "WheresMyBus 2.0",
-    description: `A is full-stack transit tracking platform that processes live GTFS-RT
+    description: `WheresMyBus 2.0 is full-stack transit tracking platform that processes live GTFS-RT
     telemetry and service advisories, transforming raw transit data into sub-second, actionable insights for TTC users.`,
-    technologies: ["React", "FastAPI", "Docker", "SupaBase", "SQL"],
+    technologies: ["React", "FastAPI", "Docker", "SupaBase", "SQL", "Vercel"],
     image: "900express.png",
     projectUrl: "https://wheresmybus.vercel.app/",
     demoAvailable: true,
     releaseDate: "2026-01-11",
   },
   {
-    title: "BroteinShake",
-    description: `A Dockerized protein design platform (Gradio 5.x) bridging the gap between generative sequence design (ProteinMPNN) 
-    and structural validation (ESMFold). Engineered 'Sample 18,' a de novo lead candidate targeting the 3KAS scaffold, achieving 
-    0.751 Å RMSD and a pLDDT > 90. Features dynamic chain-masking and hardware-accelerated 3D WebGL rendering for structural filtering.`,
-    technologies: ["Python", "Docker", "Gradio", "PyTorch"],
-    image: "sample18spin.gif",
-    demoAvailable: true,
-    projectUrl: "https://42cummer-broteinshake.hf.space/",
-    releaseDate: "2026-01-04",
+    title: "ErasLang IDE and Backend",
+    description: `A functional, esoteric programming language featuring acustom Python transpiler and Abstract Syntax Tree-based interpreter that maps Taylor Swift-inspired lyrical syntax to the ArnoldC integer-logic paradigm.`,
+    technologies: ["React", "FastAPI", "Docker", "Vercel"],
+    image: "eraslang.png",
+    demoAvailable: false,
+    projectUrl: "https://eras-lang-ide.vercel.app/",
+    releaseDate: "2026-01-01",
   },
   {
     title: "QNetGAN (v3)",

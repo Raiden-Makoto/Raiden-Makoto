@@ -9,8 +9,11 @@ export const projects = [
   },
   {
     title: "QQwen3.5 Spam",
-    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base (skipping the 331M vision tower and 61M checkpoint-only MTP head), with in-block Cayley Unitary Adapters (CUAs) injected right before SwiGLUMLPs to investigate their benefits for model performance. CUA execution is simulated using Qiskit Aer with realistic IBM Heron noise. Details to follow!`,
+    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base
+    (skips the 331M vision tower and 61M checkpoint-only MTP head),
+    with in-block Cayley Unitary Adapters (CUAs) injected before SwiGLUMLPs to investigate their impact on model performance. Trained with differentiable superconducting QPU noise (Heron NAT) and evaluated on live Qiskit Aer SamplerV2 simulations.`,
     technologies: ["Python", "PyTorch", "Transformers", "Qiskit"],
+    image: "spam.png",
     projectUrl: "https://github.com/Raiden-Makoto/QQwen3.5-Spam",
     demoAvailable: false,
     releaseDate: "2026-12-28",

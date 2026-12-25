@@ -9,17 +9,14 @@ export const projects = [
   },
   {
     title: "QQwen3.5 Spam",
-    description: `PyTorch implementation of Qwen/Qwen3.5-2B-Base
-    (includes the 331M vision tower, skips the 61M checkpoint-only MTP head)
-    for multi-modal multi-class spam detection. Model architecture is augmented
-    with in-block Cayley Unitary Adapters (CUAs) injected before SwiGLUMLPs to investigate their
-    performance impact. Trained with differentiable superconducting QPU noise (Heron NAT) and
-    evaluated on live Qiskit Aer SamplerV2 simulations.`,
-    technologies: ["Python", "PyTorch", "Transformers", "Qiskit"],
+    description: `Quantum-enhanced LLM fine-tuning of Qwen/Qwen3.5-2B-Base 
+    for multi-modal (uses vision tower) multi-class spam detection using Cayley Unitary Adapters (CUAs) injected before the SwiGLUMLPs. Trained with differentiable superconducting QPU noise (Heron NAT) and
+    evaluated on a GPU-efficient pure-PyTorch port of Qiskit Aer SamplerV2.`,
+    technologies: ["Python", "PyTorch", "Transformers"],
     image: "spam.png",
     projectUrl: "https://github.com/Raiden-Makoto/QQwen3.5-Spam",
     demoAvailable: false,
-    releaseDate: "2026-12-28",
+    releaseDate: "2026-12-26",
   },
   {
     title: "HikariLM",

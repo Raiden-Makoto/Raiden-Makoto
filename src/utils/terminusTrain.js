@@ -22,6 +22,10 @@ export const TERMINUS_TRAIN = {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
+export function randomTrainCarNumber(random = Math.random) {
+  return Math.min(9791, 9701 + Math.floor(random() * (9791 - 9701 + 1)))
+}
+
 export function returnTrainDirections(lastDepartureDirection = -1) {
   const lastDeparture = lastDepartureDirection === 1 ? 1 : -1
   return { arrivalDirection: -lastDeparture, direction: -1 }

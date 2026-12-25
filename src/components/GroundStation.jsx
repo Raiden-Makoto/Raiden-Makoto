@@ -3,9 +3,11 @@ import StationCharacter from './StationCharacter'
 import ConcourseStation from './ConcourseStation'
 import TerminusStation from './TerminusStation'
 import StationExterior from './StationExterior'
+import HangingTV from './HangingTV'
 import StationSocialBoards from './StationSocialBoards'
 import StationPosts from './StationPosts'
 import { advanceExplorer, projectExplorer, unprojectExplorer } from '../utils/stationMovement'
+import { frameElapsed } from '../utils/frameClock'
 import useStationRoute from '../hooks/useStationRoute'
 import { journeyStationPath } from '../utils/stationRoutes'
 import './GroundStation.css'
@@ -22,17 +24,32 @@ function FrontStation({ spawn, onEnter }) {
     let target = null
     let frame = null
     let lastTime = null
+    let startedAt = null
+    let viewportWidth = viewport.clientWidth
+    let viewportHeight = viewport.clientHeight
+    let paintedTransform = null
+    let paintedWalking = null
+    let paintedGait = null
 
     const paint = (walking) => {
       const projected = projectExplorer(position)
-      walker.style.left = `${projected.x / 12}%`
-      walker.style.top = `${projected.y / 7.6}%`
-      walker.style.setProperty('--walker-scale', projected.scale)
-      walker.dataset.walking = String(walking)
+      const x = projected.x / 1200 * viewportWidth
+      const y = projected.y / 760 * viewportHeight
+      const transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%) scale(${projected.scale})`
+      if (transform !== paintedTransform) {
+        walker.style.transform = transform
+        paintedTransform = transform
+      }
+      const nextWalking = String(walking)
+      if (nextWalking !== paintedWalking) {
+        walker.dataset.walking = nextWalking
+        paintedWalking = nextWalking
+      }
     }
 
     const tick = (time) => {
-      const elapsed = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.05)
+      const elapsed = frameElapsed(time, lastTime, startedAt)
+      startedAt = null
       lastTime = time
       const direction = {
         x: Number(keys.has('right')) - Number(keys.has('left')),
@@ -47,14 +64,23 @@ function FrontStation({ spawn, onEnter }) {
       if (walking) {
         // Use actual displacement for both keyboard and click-to-walk movement.
         // Prefer the depth gait for diagonal movement to avoid pose flicker.
-        walker.dataset.gait = Math.abs(deltaDepth) >= Math.abs(deltaX) * 0.9 ? 'depth' : 'side'
+        const nextGait = Math.abs(deltaDepth) >= Math.abs(deltaX) * 0.9 ? 'depth' : 'side'
+        if (nextGait !== paintedGait) {
+          walker.dataset.gait = nextGait
+          paintedGait = nextGait
+        }
       }
 
       if (next.entered) {
         keys.clear()
         target = null
         frame = null
-        walker.dataset.walking = 'false'
+        startedAt = null
+        lastTime = null
+        if (paintedWalking !== 'false') {
+          walker.dataset.walking = 'false'
+          paintedWalking = 'false'
+        }
         onEnter()
         return
       }
@@ -67,10 +93,23 @@ function FrontStation({ spawn, onEnter }) {
       paint(walking && !next.arrived)
 
       if (target || keys.size) frame = window.requestAnimationFrame(tick)
-      else { frame = null; lastTime = null; walker.dataset.walking = 'false' }
+      else {
+        frame = null
+        startedAt = null
+        lastTime = null
+        if (paintedWalking !== 'false') {
+          walker.dataset.walking = 'false'
+          paintedWalking = 'false'
+        }
+      }
     }
 
-    const start = () => { if (frame === null) frame = window.requestAnimationFrame(tick) }
+    const start = () => {
+      if (frame === null) {
+        startedAt = performance.now()
+        frame = window.requestAnimationFrame(tick)
+      }
+    }
     const moveTo = (destination) => {
       keys.clear()
       target = destination
@@ -80,7 +119,10 @@ function FrontStation({ spawn, onEnter }) {
     const stop = () => {
       keys.clear()
       target = null
-      walker.dataset.walking = 'false'
+      if (paintedWalking !== 'false') {
+        walker.dataset.walking = 'false'
+        paintedWalking = 'false'
+      }
     }
     const directionForKey = (key) => ({ w: 'forward', arrowup: 'forward', s: 'back', arrowdown: 'back', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right' })[key]
     const keyDown = (event) => {
@@ -89,6 +131,7 @@ function FrontStation({ spawn, onEnter }) {
       const direction = directionForKey(key)
       if (direction) {
         event.preventDefault()
+        if (event.repeat && keys.has(direction)) return
         target = null
         keys.add(direction)
         start()
@@ -96,6 +139,13 @@ function FrontStation({ spawn, onEnter }) {
     }
     const keyUp = (event) => keys.delete(directionForKey(event.key.toLowerCase()))
     const focusOut = (event) => { if (!viewport.contains(event.relatedTarget)) stop() }
+    const resize = () => {
+      viewportWidth = viewport.clientWidth
+      viewportHeight = viewport.clientHeight
+      paint(frame !== null)
+    }
+    const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
+    resizeObserver?.observe(viewport)
 
     movementRef.current = {
       enter: () => moveTo({ x: 0, depth: 0.94 }),
@@ -111,12 +161,15 @@ function FrontStation({ spawn, onEnter }) {
     viewport.addEventListener('focusout', focusOut)
     window.addEventListener('keyup', keyUp)
     window.addEventListener('blur', stop)
+    window.addEventListener('resize', resize)
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame)
       viewport.removeEventListener('keydown', keyDown)
       viewport.removeEventListener('focusout', focusOut)
       window.removeEventListener('keyup', keyUp)
       window.removeEventListener('blur', stop)
+      window.removeEventListener('resize', resize)
+      resizeObserver?.disconnect()
       movementRef.current = null
     }
   }, [spawn, onEnter])
@@ -129,6 +182,9 @@ function FrontStation({ spawn, onEnter }) {
         if (!event.target.closest('button, a')) movementRef.current?.floorClick(event.clientX, event.clientY)
       }}>
       <svg className="station-artwork" viewBox="0 0 1200 760" preserveAspectRatio="none" role="group" aria-label="Station exterior"><StationExterior /></svg>
+      <svg className="station-hanging-tv" viewBox="520 296 160 134" preserveAspectRatio="none">
+        <HangingTV x={525} y={340} width={150} height={85} ceilingY={300} />
+      </svg>
       <div className="station-location"><span className="station-route-badge">M</span><div><strong>CUI STATION</strong><span>STREET ENTRANCE</span></div></div>
       <div className="station-facade-name"><span className="station-transit-logo">M</span><span className="station-facade-title">Cui Station</span></div>
       <StationSocialBoards />

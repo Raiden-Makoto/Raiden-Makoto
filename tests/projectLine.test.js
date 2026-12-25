@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { projects } from '../src/data/projects.js'
 import { PROJECT_LINE_PROJECTS, neighboringProjects, projectTravelDirection } from '../src/utils/projectLine.js'
 
 test('Previous and Next follow the map order and stop at the ends of the line', () => {
-  assert.equal(PROJECT_LINE_PROJECTS[0].title, 'QNetGAN (v3)')
-  assert.equal(PROJECT_LINE_PROJECTS.at(-1).title, 'TG2Scout')
-  assert.equal(neighboringProjects(PROJECT_LINE_PROJECTS.at(-1)).previous.title, 'HikariLM')
+  assert.ok(PROJECT_LINE_PROJECTS.length > 0)
+  assert.equal(PROJECT_LINE_PROJECTS.length, projects.length)
+  assert.deepEqual(
+    new Set(PROJECT_LINE_PROJECTS.map((project) => project.title)),
+    new Set(projects.map((project) => project.title)),
+  )
+  for (let i = 1; i < PROJECT_LINE_PROJECTS.length; i++) {
+    const previousDate = PROJECT_LINE_PROJECTS[i - 1].releaseDate || ''
+    const currentDate = PROJECT_LINE_PROJECTS[i].releaseDate || ''
+    assert.ok(previousDate.localeCompare(currentDate) <= 0)
+  }
+  assert.equal(neighboringProjects(PROJECT_LINE_PROJECTS[0]).previous, null)
+  assert.equal(neighboringProjects(PROJECT_LINE_PROJECTS.at(-1)).next, null)
   PROJECT_LINE_PROJECTS.forEach((project, index) => {
     const neighbors = neighboringProjects(project)
     assert.equal(neighbors.previous, PROJECT_LINE_PROJECTS[index - 1] ?? null)

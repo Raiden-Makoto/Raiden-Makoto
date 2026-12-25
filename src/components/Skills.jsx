@@ -1,4 +1,6 @@
-function Skills() {
+import { memo } from 'react'
+
+const Skills = memo(function Skills() {
   return (
     <section className="concourse-posters" aria-label="Tech stack posters">
       <div className="skill-card">
@@ -6,23 +8,23 @@ function Skills() {
         <ul>
           <li>
             Python
-            <img className="skill-icon" alt="Python" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" />
+            <img className="skill-icon" alt="Python" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" />
           </li>
           <li>
             C++
-            <img className="skill-icon" alt="C++" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/cplusplus/cplusplus-original.svg" />
+            <img className="skill-icon" alt="C++" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/cplusplus/cplusplus-original.svg" />
           </li>
           <li>
             JavaScript
-            <img className="skill-icon" alt="JavaScript" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" />
+            <img className="skill-icon" alt="JavaScript" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" />
           </li>
           <li>
             HTML/CSS
-            <img className="skill-icon" alt="HTML5" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" />
+            <img className="skill-icon" alt="HTML5" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" />
           </li>
           <li>
             R
-            <img className="skill-icon" alt="R" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/r/r-original.svg" />
+            <img className="skill-icon" alt="R" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/r/r-original.svg" />
           </li>
           <li>
             SQL
@@ -33,7 +35,7 @@ function Skills() {
           </li>
           <li>
             Swift
-            <img className="skill-icon" alt="Swift" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/swift/swift-original.svg" />
+            <img className="skill-icon" alt="Swift" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/swift/swift-original.svg" />
           </li>
         </ul>
       </div>
@@ -43,31 +45,31 @@ function Skills() {
         <ul>
           <li>
             React JS
-            <img className="skill-icon" alt="React" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" />
+            <img className="skill-icon" alt="React" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" />
           </li>
           <li>
             Vite
-            <img className="skill-icon" alt="Vite" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vite/vite-original.svg" />
+            <img className="skill-icon" alt="Vite" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vite/vite-original.svg" />
           </li>
           <li>
             FastAPI
-            <img className="skill-icon" alt="FastAPI" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" />
+            <img className="skill-icon" alt="FastAPI" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" />
           </li>
           <li>
             PyTorch
-            <img className="skill-icon" alt="PyTorch" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pytorch/pytorch-original.svg" />
+            <img className="skill-icon" alt="PyTorch" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pytorch/pytorch-original.svg" />
           </li>
           <li>
             Hugging Face
-            <img className="skill-icon" alt="Hugging Face" src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" />
+            <img className="skill-icon" alt="Hugging Face" decoding="async" src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" />
           </li>
           <li>
             Metal / MLX
-            <img className="skill-icon" alt="Apple" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apple/apple-original.svg" />
+            <img className="skill-icon" alt="Apple" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apple/apple-original.svg" />
           </li>
           <li>
             Triton / TileLang
-            <img className="skill-icon skill-icon-wide" alt="TileLang" src="https://cdn.jsdelivr.net/gh/tile-ai/tilelang@main/images/logo-row.svg" />
+            <img className="skill-icon skill-icon-wide" alt="TileLang" decoding="async" src="https://cdn.jsdelivr.net/gh/tile-ai/tilelang@main/images/logo-row.svg" />
           </li>
         </ul>
       </div>
@@ -77,23 +79,23 @@ function Skills() {
         <ul>
           <li>
             VS Code
-            <img className="skill-icon" alt="VS Code" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg" />
+            <img className="skill-icon" alt="VS Code" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg" />
           </li>
           <li>
             Git
-            <img className="skill-icon" alt="Git" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" />
+            <img className="skill-icon" alt="Git" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" />
           </li>
           <li>
             GitHub
-            <img className="skill-icon" alt="GitHub" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" />
+            <img className="skill-icon" alt="GitHub" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" />
           </li>
           <li>
             Jupyter
-            <img className="skill-icon" alt="Jupyter" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jupyter/jupyter-original.svg" />
+            <img className="skill-icon" alt="Jupyter" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jupyter/jupyter-original.svg" />
           </li>
           <li>
             Docker
-            <img className="skill-icon" alt="Docker" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" />
+            <img className="skill-icon" alt="Docker" decoding="async" src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" />
           </li>
           <li>
             Vercel
@@ -105,6 +107,6 @@ function Skills() {
       </div>
     </section>
   )
-}
+})
 
 export default Skills

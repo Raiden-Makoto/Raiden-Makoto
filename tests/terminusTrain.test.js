@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TERMINUS } from '../src/utils/terminusMovement.js'
-import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, returnTrainDirections, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
+import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, randomTrainCarNumber, returnTrainDirections, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
+
+test('randomTrainCarNumber returns an integer in [9701, 9791]', () => {
+  assert.equal(randomTrainCarNumber(() => 0), 9701)
+  assert.equal(randomTrainCarNumber(() => 0.9999999), 9791)
+  for (let i = 0; i < 200; i++) {
+    const value = randomTrainCarNumber()
+    assert.ok(Number.isInteger(value) && value >= 9701 && value <= 9791)
+  }
+})
 
 test('door positions are symmetric along the carriage and at opposite-direction stops', () => {
   assert.equal(TRAIN.doorCenters.length, 2)

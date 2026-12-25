@@ -35,7 +35,7 @@ function ProjectStationDisplay({ project, onSelectProject, canTravel, detailsOnR
       </>}
       {!upcoming && (!project || project.image) && <figure className="station-project-image">
         {project?.image
-          ? <img src={`/${project.image}`} alt={`${project.title} preview`} />
+          ? <img src={`/${project.image}`} alt={`${project.title} preview`} decoding="async" />
           : <div className="station-project-placeholder">Project image</div>}
       </figure>}
       <button className="station-project-nav station-project-previous" type="button" disabled={!canTravel || !previous}

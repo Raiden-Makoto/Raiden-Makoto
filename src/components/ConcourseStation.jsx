@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import Skills from './Skills'
 import StationCharacter from './StationCharacter'
 import useLocalTime from '../hooks/useLocalTime'
 import { CONCOURSE, concourseCamera, stairRailingPost, stepConcourseWalk } from '../utils/concourseMovement'
+import { frameElapsed } from '../utils/frameClock'
 import './ConcourseStation.css'
 
 function ConcourseAboutScreen() {
@@ -17,7 +18,7 @@ function ConcourseAboutScreen() {
   )
 }
 
-function ConcourseArtwork() {
+const ConcourseArtwork = memo(function ConcourseArtwork() {
   const run = (CONCOURSE.stairEnd.x - CONCOURSE.stairStart.x) / CONCOURSE.stairCount
   const rise = (CONCOURSE.stairStart.y - CONCOURSE.stairEnd.y) / CONCOURSE.stairCount
   const steps = Array.from({ length: CONCOURSE.stairCount }, () => `h${run}v${-rise}`).join(' ')
@@ -58,7 +59,7 @@ function ConcourseArtwork() {
       <path d={handrail} transform="translate(0 -3)" fill="none" stroke="#c2a0db" strokeWidth="4" strokeLinecap="round" />
     </svg>
   )
-}
+})
 
 function ConcourseStation({ spawn, onExit }) {
   const viewportRef = useRef(null)
@@ -77,20 +78,44 @@ function ConcourseStation({ spawn, onExit }) {
     let position = { ...spawn }
     let target = null
     let scale = viewport.clientHeight / 760
-    let camera = concourseCamera(position, viewport.clientWidth / scale, 760)
+    let visibleWidth = viewport.clientWidth / scale
+    let camera = concourseCamera(position, visibleWidth, 760)
     let frame = null
     let lastTime = null
+    let startedAt = null
+    let paintedWorldTransform = null
+    let paintedWalkerTransform = null
+    let paintedWalking = null
+    let paintedFacing = null
 
     const paint = (walking, direction = 0) => {
-      world.style.transform = `translate(${-camera.x * scale}px, ${-camera.y * scale}px) scale(${scale})`
-      walker.style.left = `${position.x}px`
-      walker.style.top = `${position.y}px`
-      walker.dataset.walking = String(walking)
-      if (direction) walker.dataset.facing = direction < 0 ? 'left' : 'right'
+      const worldTransform = `translate3d(${-camera.x * scale}px, ${-camera.y * scale}px, 0) scale(${scale})`
+      if (worldTransform !== paintedWorldTransform) {
+        world.style.transform = worldTransform
+        paintedWorldTransform = worldTransform
+      }
+      const walkerTransform = `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -100%)`
+      if (walkerTransform !== paintedWalkerTransform) {
+        walker.style.transform = walkerTransform
+        paintedWalkerTransform = walkerTransform
+      }
+      const nextWalking = String(walking)
+      if (nextWalking !== paintedWalking) {
+        walker.dataset.walking = nextWalking
+        paintedWalking = nextWalking
+      }
+      if (direction) {
+        const nextFacing = direction < 0 ? 'left' : 'right'
+        if (nextFacing !== paintedFacing) {
+          walker.dataset.facing = nextFacing
+          paintedFacing = nextFacing
+        }
+      }
     }
 
     const tick = (time) => {
-      const elapsed = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.05)
+      const elapsed = frameElapsed(time, lastTime, startedAt)
+      startedAt = null
       lastTime = time
       const direction = Number(rightKeys.some((key) => keys.has(key))) - Number(leftKeys.some((key) => keys.has(key)))
       const next = stepConcourseWalk(position.x, { direction, target }, elapsed)
@@ -101,13 +126,18 @@ function ConcourseStation({ spawn, onExit }) {
         keys.clear()
         target = null
         frame = null
-        walker.dataset.walking = 'false'
+        startedAt = null
+        lastTime = null
+        if (paintedWalking !== 'false') {
+          walker.dataset.walking = 'false'
+          paintedWalking = 'false'
+        }
         onExit(next.exitDirection)
         return
       }
       if (next.arrived) target = null
 
-      const desired = concourseCamera(position, viewport.clientWidth / scale, 760)
+      const desired = concourseCamera(position, visibleWidth, 760)
       const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed * 4)
       camera.x += (desired.x - camera.x) * blend
       camera.y += (desired.y - camera.y) * blend
@@ -116,10 +146,23 @@ function ConcourseStation({ spawn, onExit }) {
       paint(walking, heading)
       if (target !== null || keys.size || camera.x !== desired.x || camera.y !== desired.y) {
         frame = window.requestAnimationFrame(tick)
-      } else { frame = null; lastTime = null; walker.dataset.walking = 'false' }
+      } else {
+        frame = null
+        startedAt = null
+        lastTime = null
+        if (paintedWalking !== 'false') {
+          walker.dataset.walking = 'false'
+          paintedWalking = 'false'
+        }
+      }
     }
 
-    const start = () => { if (frame === null) frame = window.requestAnimationFrame(tick) }
+    const start = () => {
+      if (frame === null) {
+        startedAt = performance.now()
+        frame = window.requestAnimationFrame(tick)
+      }
+    }
     const moveTo = (x) => {
       keys.clear()
       target = x <= 25 ? -CONCOURSE.exitMargin
@@ -128,12 +171,20 @@ function ConcourseStation({ spawn, onExit }) {
       viewport.focus({ preventScroll: true })
       start()
     }
-    const stopWalking = () => { keys.clear(); target = null; walker.dataset.walking = 'false' }
+    const stopWalking = () => {
+      keys.clear()
+      target = null
+      if (paintedWalking !== 'false') {
+        walker.dataset.walking = 'false'
+        paintedWalking = 'false'
+      }
+    }
     const keyDown = (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.key.toLowerCase()
       if (rightKeys.includes(key) || leftKeys.includes(key)) {
         event.preventDefault()
+        if (event.repeat && keys.has(key)) return
         target = null
         keys.add(key)
         start()
@@ -143,9 +194,12 @@ function ConcourseStation({ spawn, onExit }) {
     const focusOut = (event) => { if (!viewport.contains(event.relatedTarget)) stopWalking() }
     const resize = () => {
       scale = viewport.clientHeight / 760
-      camera = concourseCamera(position, viewport.clientWidth / scale, 760)
-      paint(false)
+      visibleWidth = viewport.clientWidth / scale
+      camera = concourseCamera(position, visibleWidth, 760)
+      paint(frame !== null)
     }
+    const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
+    resizeObserver?.observe(viewport)
 
     controlsRef.current = {
       moveBy: (distance) => moveTo(position.x + distance),
@@ -165,6 +219,7 @@ function ConcourseStation({ spawn, onExit }) {
       window.removeEventListener('keyup', keyUp)
       window.removeEventListener('blur', stopWalking)
       window.removeEventListener('resize', resize)
+      resizeObserver?.disconnect()
       controlsRef.current = null
     }
   }, [spawn, onExit])
@@ -177,7 +232,7 @@ function ConcourseStation({ spawn, onExit }) {
           <ConcourseArtwork />
           <ConcourseAboutScreen />
           <figure className="concourse-portrait">
-            <img src="/headshot.png" alt="Max Cui" />
+            <img src="/headshot.png" alt="Max Cui" decoding="async" />
           </figure>
           <Skills />
           <div className="station-walker" ref={walkerRef} data-walking="false" data-gait="side" data-facing="right" aria-hidden="true"><span className="station-walker-shadow" /><StationCharacter /></div>

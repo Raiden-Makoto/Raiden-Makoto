@@ -1,6 +1,6 @@
-import HangingTV from './HangingTV'
+import { memo } from 'react'
 
-function StationExterior() {
+const StationExterior = memo(function StationExterior() {
   return (
     <g>
       <defs>
@@ -43,7 +43,6 @@ function StationExterior() {
       <path d="M310 300h580m-580 45h580m-580 50h580" stroke="#1d1724" strokeWidth="9" />
       <path d="M350 319h205m90 0h205" stroke="#ded1e8" strokeWidth="3" />
       <path d="M358 408h484v84H358Z" fill="#695d75" opacity="0.45" />
-      <HangingTV x={525} y={340} width={150} height={85} ceilingY={300} />
 
       {[348, 418, 488, 558, 628, 698, 768, 838].map((x) => (
         <g key={x}>
@@ -69,6 +68,6 @@ function StationExterior() {
       <path d="m0 760 150-150h125L130 760Z" fill="#dac9e8" opacity="0.35" />
     </g>
   )
-}
+})
 
 export default StationExterior

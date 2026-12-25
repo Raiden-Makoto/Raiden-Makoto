@@ -11,9 +11,9 @@
 }
 
 .concourse-viewport:focus-visible { outline: 2px solid #a878cc; outline-offset: -4px; }
-.concourse-world { position: absolute; top: 0; left: 0; transform-origin: top left; will-change: transform; }
+.concourse-world { position: absolute; top: 0; left: 0; transform-origin: top left; will-change: transform; contain: layout style; }
 .concourse-artwork { position: absolute; inset: 0; width: 100%; height: 100%; }
-.concourse-world .station-walker { width: 118.75px; height: 190px; transform: translate(-50%, -100%); }
+.concourse-world .station-walker { left: 0; top: 0; width: 118.75px; height: 190px; transform: translate(-50%, -100%); will-change: transform; }
 .concourse-world .station-walker[data-facing='left'] .station-walker-figure { transform: scaleX(-1); }
 
 .concourse-about-screen {
@@ -33,6 +33,8 @@
   box-shadow: 0 14px 0 #7b6c8738;
   font-family: inherit;
   text-align: left;
+  contain: layout style;
+  transform: translateZ(0);
 }
 
 .concourse-screen-header { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 16px; color: #bd9bd4; font-size: 11px; letter-spacing: 1px; }
@@ -52,6 +54,7 @@
   outline: 2px solid #d3c8db;
   background: #cdc3d6;
   box-shadow: 6px 9px 0 #49375435;
+  contain: layout style;
 }
 
 .concourse-portrait img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
@@ -68,6 +71,7 @@
   color: #43324f;
   box-shadow: 6px 9px 0 #4937542b;
   z-index: 2;
+  contain: layout style;
 }
 
 .concourse-posters .skill-card::before { content: 'CUI STATION / TECH STACK'; display: block; margin-bottom: 17px; padding-bottom: 8px; border-bottom: 2px solid #a878cc; color: #715784; font-size: 9px; letter-spacing: 1px; }

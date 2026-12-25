@@ -16,6 +16,7 @@
 
 .station-front-view:focus-visible { outline: 2px solid #b58add; outline-offset: -4px; }
 .station-artwork { position: absolute; inset: 0; width: 100%; height: 100%; }
+.station-hanging-tv { position: absolute; left: calc(520 / 1200 * 100%); top: calc(296 / 760 * 100%); width: calc(160 / 1200 * 100%); height: calc(134 / 760 * 100%); pointer-events: none; transform: translateZ(0); contain: layout style paint; }
 .station-foreground-posts { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 
 .station-facade-name { position: absolute; top: 28.4%; left: 25%; width: 50%; height: 7.8%; display: grid; place-items: center; color: #f0edf5; font-size: clamp(15px, 2.4vw, 31px); font-weight: 500; white-space: nowrap; }
@@ -58,7 +59,7 @@
 .station-front-view[data-scene='entrance'] .station-walk-buttons button:hover { background: #513860; border-color: #c7b4d5; }
 .station-front-view[data-scene='entrance'] .station-hud p { color: #f4eff9; text-shadow: 0 1px 3px #271b31; }
 .station-front-view[data-scene='entrance'] .station-hud p > span { color: #e3d9eb; }
-.station-front-view[data-scene='entrance'] .station-walker { color: #eeebf2; filter: drop-shadow(0 1px 1px #302137); }
+.station-front-view[data-scene='entrance'] .station-walker { color: #eeebf2; }
 .station-front-view[data-scene='entrance'] .station-walker-figure circle { fill: #624478; }
 
 .station-location { position: absolute; z-index: 5; top: 20px; left: 24px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #18141eea; border: 1px solid #b58add2e; border-radius: 6px; pointer-events: none; }
@@ -66,9 +67,9 @@
 .station-location strong { display: block; font-size: 13px; font-weight: 700; letter-spacing: 2px; }
 .station-location div > span { display: block; margin-top: 2px; font-size: 8px; color: #b9a9c8; letter-spacing: 2px; }
 
-.station-walker { position: absolute; left: 50%; top: 90.79%; width: auto; height: 25%; aspect-ratio: 5 / 8; transform: translate(-50%, -100%) scale(var(--walker-scale, 1.15)); transform-origin: center bottom; color: #f1e9f9; pointer-events: none; z-index: 4; }
+.station-walker { position: absolute; left: 0; top: 0; width: auto; height: 25%; aspect-ratio: 5 / 8; transform: translate(-50%, -100%) scale(var(--walker-scale, 1.15)); transform-origin: center bottom; color: #f1e9f9; pointer-events: none; z-index: 4; will-change: transform; contain: layout style; }
 .station-walker-figure { display: block; width: 100%; height: 100%; overflow: visible; }
-.station-walker-shadow { position: absolute; bottom: 0; left: 12%; width: 76%; height: 8%; border-radius: 50%; background: #08060a66; filter: blur(2px); }
+.station-walker-shadow { position: absolute; bottom: 0; left: 12%; width: 76%; height: 8%; border-radius: 50%; background: radial-gradient(ellipse at center, #08060a70 0%, #08060a38 55%, #08060a00 100%); }
 .walker-leg { transform-origin: 25px 45px; }
 .walker-arm { transform-origin: 25px 28px; }
 .walker-side-limbs { display: none; }

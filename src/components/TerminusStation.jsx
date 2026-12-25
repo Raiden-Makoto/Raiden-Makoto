@@ -4,7 +4,7 @@ import ProjectLineMap from './ProjectLineMap'
 import ProjectStationDisplay from './ProjectStationDisplay'
 import TerminusTrain from './TerminusTrain'
 import StationWorkTrain from './StationWorkTrain'
-import { TERMINUS_TRAIN, canDisembarkTrain, nearestTrainDoor, returnTrainDirections, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../utils/terminusTrain'
+import { TERMINUS_TRAIN, canDisembarkTrain, nearestTrainDoor, randomTrainCarNumber, returnTrainDirections, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../utils/terminusTrain'
 import { PROJECT_LINE_PROJECTS, projectTravelDirection } from '../utils/projectLine'
 import { projectLineLayout } from '../utils/projectLineLayout'
 import { TERMINUS_DESTINATION } from '../utils/stationRoutes'
@@ -17,17 +17,23 @@ import qce24Pdf from '../assets/pubs/QCE24Paper.pdf'
 import qce23Pdf from '../assets/pubs/QCE23Abstract.pdf'
 import jeiPdf from '../assets/pubs/JEIPaper.pdf'
 import { TERMINUS, stepTerminusWalk, terminusCamera } from '../utils/terminusMovement'
+import { frameElapsed } from '../utils/frameClock'
 import './TerminusStation.css'
 
 const mapLayout = projectLineLayout(PROJECT_LINE_PROJECTS)
 
 function PublicationPoster({ x, preview, pdf, number, label }) {
   return (
-    <foreignObject x={x} y="232" width="220" height="316">
-      <a className="terminus-publication" href={pdf} download={`publications${number}.pdf`} aria-label={`Download ${label}`} aria-describedby="terminus-paper-tooltip">
-        <img src={preview} alt={`${label}, first page`} draggable="false" />
-      </a>
-    </foreignObject>
+    <a
+      className="terminus-publication"
+      style={{ left: `calc(var(--station-layout-offset, 0px) + ${x}px)` }}
+      href={pdf}
+      download={`publications${number}.pdf`}
+      aria-label={`Download ${label}`}
+      aria-describedby="terminus-paper-tooltip"
+    >
+      <img src={preview} alt={`${label}, first page`} draggable="false" decoding="async" />
+    </a>
   )
 }
 
@@ -85,17 +91,15 @@ const TerminusArtwork = memo(function TerminusArtwork({ isTerminus, stationName,
           <text x="604" y="154" textAnchor="middle" fill="#f5edf9" fontSize="29">M</text>
           <text x="825" y={isTerminus ? 146 : 154} textAnchor="middle" fill="#f5edf9" fontSize={Math.min(30, 540 / stationName.length)}>{stationName}</text>
           {isTerminus && <text x="825" y="165" textAnchor="middle" fill="#c8afd9" fontSize="9" letterSpacing="3">TERMINUS</text>}
+          <rect x="600" y="202" width="400" height="34" rx="3" fill="#453050" stroke="url(#terminus-metal)" strokeWidth="4" />
+          <text x="800" y="223.5" textAnchor="middle" fill="#f5edf9" fontSize="13">Pick a destination using the map to view a project</text>
         </g>
 
-        {isTerminus && <PublicationPoster x={48} preview={iticsePoster} pdf={iticsePdf} number={0} label="ITiCSE 2026 poster" />}
         <PlatformDangerSign x={isTerminus ? 278 : 512} />
-        {isTerminus && <PublicationPoster x={356} preview={qce24Paper} pdf={qce24Pdf} number={1} label="QCE 2024 paper" />}
 
         <g transform="translate(52 -70)"><ProjectLineMap /></g>
 
-        {isTerminus && <PublicationPoster x={1128} preview={qce23Abstract} pdf={qce23Pdf} number={2} label="QCE 2023 abstract" />}
         <PlatformDangerSign x={isTerminus ? 1358 : 1124} />
-        {isTerminus && <PublicationPoster x={1436} preview={jeiPaper} pdf={jeiPdf} number={3} label="Journal of Emerging Investigators paper" />}
 
       </g>
 
@@ -133,7 +137,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
   const isTerminus = variant === 'terminus'
   const hasIncomingJourney = Boolean(arrivalJourney)
   const [arrivalNotice, setArrivalNotice] = useState(null)
-  const [trainTrip, setTrainTrip] = useState(() => arrivalJourney ? { id: 'arrival', title: arrivalJourney.destination, direction: arrivalJourney.direction === -1 ? -1 : 1, arrival: true } : null)
+  const [trainTrip, setTrainTrip] = useState(() => arrivalJourney ? { id: 'arrival', title: arrivalJourney.destination, direction: arrivalJourney.direction === -1 ? -1 : 1, carNumber: arrivalJourney.carNumber ?? randomTrainCarNumber(), arrival: true } : null)
   const arrivingByTrain = Boolean(trainTrip?.arrival)
   const [trainPhase, setTrainPhase] = useState(hasIncomingJourney ? 'arriving' : 'none')
   const [riderState, setRiderState] = useState(hasIncomingJourney ? 'boarded' : 'platform')
@@ -164,7 +168,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       controlsRef.current?.resetForTrain()
       setTrainPhase('waiting')
       const directions = trip.title === TERMINUS_DESTINATION ? returnTrainDirections(lastDepartureDirectionRef.current) : { direction: trip.direction, arrivalDirection: trip.direction }
-      setTrainTrip({ ...trip, ...directions, id: ++tripIdRef.current })
+      setTrainTrip({ ...trip, ...directions, carNumber: randomTrainCarNumber(), id: ++tripIdRef.current })
     }
   }, [])
 
@@ -181,7 +185,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
   useEffect(() => {
     if (trainPhase !== 'gone' || arrivingByTrain || !trainTrip || !trainPassenger || !onTravel) return
     const timer = window.setTimeout(() => {
-      onTravel({ destination: trainTrip.title, direction: trainTrip.direction, passenger: trainPassenger })
+      onTravel({ destination: trainTrip.title, direction: trainTrip.direction, passenger: trainPassenger, carNumber: trainTrip.carNumber })
     }, 150)
     return () => window.clearTimeout(timer)
   }, [arrivingByTrain, onTravel, trainPassenger, trainPhase, trainTrip])
@@ -212,16 +216,20 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       controlsRef.current?.resetForTrain()
       setTrainPhase('waiting')
       const directions = title === TERMINUS_DESTINATION ? returnTrainDirections(lastDepartureDirectionRef.current) : { direction, arrivalDirection: direction }
-      setTrainTrip({ id: ++tripIdRef.current, title, ...directions })
+      setTrainTrip({ id: ++tripIdRef.current, title, ...directions, carNumber: randomTrainCarNumber() })
     }
     if (workTrainTrafficRef.current) workTrainTrafficRef.current.reserve(summon)
     else summon()
   }
   const selectProject = (destinationProject) => requestTrain(destinationProject.title, projectTravelDirection(isTerminus ? null : project, destinationProject))
 
-  const hideTooltip = () => { if (tooltipRef.current) tooltipRef.current.hidden = true }
+  const hideTooltip = () => {
+    const tooltip = tooltipRef.current
+    if (tooltip && !tooltip.hidden) tooltip.hidden = true
+  }
   const updateTooltip = (event) => {
     const tooltip = tooltipRef.current
+    if (!tooltip) return
     if (event.pointerType === 'touch' || !event.target.closest('.terminus-publication')) {
       hideTooltip()
       return
@@ -270,6 +278,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
     let camera = terminusCamera(x, visibleWidth, width)
     let frame = null
     let lastTime = null
+    let startedAt = null
     let paintedWorldTransform = null
     let paintedWalkerTransform = null
 
@@ -299,7 +308,8 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       if (walker.style.zIndex !== zIndex) walker.style.zIndex = zIndex
     }
     const tick = (time) => {
-      const elapsed = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.05)
+      const elapsed = frameElapsed(time, lastTime, startedAt)
+      startedAt = null
       lastTime = time
       const direction = Number(rightKeys.some((key) => keys.has(key))) - Number(leftKeys.some((key) => keys.has(key)))
       let heading = 0
@@ -358,9 +368,14 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       if (Math.abs(desired - camera) < 0.15) camera = desired
       paint(walking, heading)
       if (boarding !== null || disembarking !== null || keys.size || target !== null || camera !== desired) frame = window.requestAnimationFrame(tick)
-      else { frame = null; lastTime = null; walker.dataset.walking = 'false' }
+      else { frame = null; startedAt = null; lastTime = null; walker.dataset.walking = 'false' }
     }
-    const start = () => { if (frame === null) frame = window.requestAnimationFrame(tick) }
+    const start = () => {
+      if (frame === null) {
+        startedAt = performance.now()
+        frame = window.requestAnimationFrame(tick)
+      }
+    }
     const moveTo = (destination) => {
       if (boarding !== null || disembarking !== null || pendingDoor !== null || boarded) return
       keys.clear()
@@ -415,6 +430,7 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
       if (key === 'w' || key === 'arrowup') { event.preventDefault(); boardNearest(110); return }
       if (leftKeys.includes(key) || rightKeys.includes(key)) {
         event.preventDefault()
+        if (event.repeat && keys.has(key)) return
         hideTooltip()
         keys.add(key)
         target = null
@@ -491,13 +507,19 @@ function TerminusStation({ spawn, onExit, variant = 'terminus', stationName = 'C
 
   return (
     <div className="terminus-viewport" style={{ '--station-layout-offset': `${layoutOffset}px` }} ref={viewportRef} tabIndex={0} aria-label={`${stationName}. Use A and D or left and right arrows to walk. ${isTerminus ? 'Walk off the left edge to return to the concourse. ' : ''}When train doors are open, use W or up arrow near a door to board, and S or down arrow to get off.`}
-      onPointerOver={updateTooltip} onPointerMove={updateTooltip} onPointerLeave={hideTooltip} onPointerDown={hideTooltip}
+      onPointerOver={isTerminus ? updateTooltip : undefined} onPointerMove={isTerminus ? updateTooltip : undefined} onPointerLeave={isTerminus ? hideTooltip : undefined} onPointerDown={isTerminus ? hideTooltip : undefined}
       onClick={(event) => { if (!mapDialogRef.current?.open && !event.target.closest('button, a') && event.clientY - event.currentTarget.getBoundingClientRect().top >= event.currentTarget.clientHeight * (TERMINUS.warningLineY + TERMINUS.warningLineHeight) / TERMINUS.height) controlsRef.current?.floorClick(event.clientX) }}>
       <div className="terminus-world" ref={worldRef} style={{ width: TERMINUS.width, height: TERMINUS.height }}>
         <TerminusArtwork isTerminus={isTerminus} stationName={stationName} worldWidth={worldWidth} layoutOffset={layoutOffset} />
+        {isTerminus && <>
+          <PublicationPoster x={48} preview={iticsePoster} pdf={iticsePdf} number={0} label="ITiCSE 2026 poster" />
+          <PublicationPoster x={356} preview={qce24Paper} pdf={qce24Pdf} number={1} label="QCE 2024 paper" />
+          <PublicationPoster x={1128} preview={qce23Abstract} pdf={qce23Pdf} number={2} label="QCE 2023 abstract" />
+          <PublicationPoster x={1436} preview={jeiPaper} pdf={jeiPdf} number={3} label="Journal of Emerging Investigators paper" />
+        </>}
         {!isTerminus && <ProjectStationDisplay project={project} onSelectProject={selectProject} canTravel={riderState === 'platform'} detailsOnRight={detailsOnRight} />}
         {!isTerminus && <StationWorkTrain project={project} passengerTrainActive={trainPhase !== 'none' && trainPhase !== 'gone'} trafficRef={workTrainTrafficRef} />}
-        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} direction={isTerminus && arrivingByTrain ? -1 : trainTrip.direction} arrivalDirection={trainTrip.arrivalDirection ?? trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={handleTrainPhaseChange} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
+        {trainTrip && <TerminusTrain key={trainTrip.id} destination={trainTrip.title} carNumber={trainTrip.carNumber} direction={isTerminus && arrivingByTrain ? -1 : trainTrip.direction} arrivalDirection={trainTrip.arrivalDirection ?? trainTrip.direction} controllerRef={trainControllerRef} onPhaseChange={handleTrainPhaseChange} onBoard={(door) => controlsRef.current?.board(door)} boarded={riderState === 'boarded'} arrivalMode={arrivingByTrain} leaveEmpty={arrivingByTrain && riderState === 'platform'} onTransitFrame={handleTransitFrame} />}
         <TerminusPlatform worldWidth={isTerminus ? TERMINUS.width : worldWidth} />
         {isTerminus
           ? <button className="terminus-exit" type="button" onClick={onExit} disabled={riderState !== 'platform'} aria-label="Exit to the concourse">EXIT</button>

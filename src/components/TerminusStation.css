@@ -11,7 +11,7 @@
 .terminus-viewport:focus-visible { outline: 2px solid #a878cc; outline-offset: -4px; }
 .station-transit-fade { position: fixed; inset: 0; z-index: 40; background: #000; pointer-events: none; }
 .station-transit-fade[data-active='true'] { pointer-events: auto; }
-.terminus-world { position: absolute; top: 0; left: 0; transform-origin: top left; will-change: transform; }
+.terminus-world { position: absolute; top: 0; left: 0; transform-origin: top left; will-change: transform; contain: layout style; }
 .terminus-artwork { display: block; width: 100%; height: 100%; font-family: inherit; }
 .terminus-platform { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
 .terminus-train { position: absolute; left: 0; z-index: 2; transform: translate3d(-100vw, 0, 0); visibility: hidden; will-change: transform; }
@@ -35,14 +35,14 @@
 .terminus-map-project-title:hover, .terminus-map-project-title:focus-visible { fill: #9862bd; text-decoration: underline; outline: 1px solid #9862bd; outline-offset: 3px; }
 .terminus-arrival-notice { position: absolute; top: 24px; left: 50%; z-index: 10; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border: 1px solid #b58ad3; border-left-width: 4px; border-radius: 5px; background: #30223ef5; color: #f1e8f7; box-shadow: 0 4px 18px #21152b55; font-size: 14px; }
 .terminus-arrival-notice button { flex: 0 0 24px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #f1e8f7; font-size: 22px; line-height: 1; }
-.terminus-publication { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 10px solid transparent; border-image: linear-gradient(110deg, #746c7c, #ded8e3 35%, #b7aebf 60%, #716579) 1; outline: 2px solid #665771; outline-offset: -2px; background: #fff; cursor: pointer; }
+.terminus-publication { position: absolute; top: 232px; z-index: 1; display: block; width: 220px; height: 316px; box-sizing: border-box; border: 10px solid transparent; border-image: linear-gradient(110deg, #746c7c, #ded8e3 35%, #b7aebf 60%, #716579) 1; outline: 2px solid #665771; outline-offset: -2px; background: #fff; cursor: pointer; contain: layout style; }
 .terminus-publication img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .terminus-publication:hover, .terminus-publication:focus-visible { outline: 4px solid #a878cc; outline-offset: -4px; }
 .terminus-paper-tooltip { position: absolute; z-index: 10; max-width: calc(100% - 16px); padding: 8px 11px; border: 1px solid #ac89c4; border-radius: 4px; background: #2f223ef5; color: #f1e8f7; box-shadow: 0 3px 10px #21152b44; font-size: 12px; line-height: 1.4; pointer-events: none; }
 .terminus-world .station-walker { left: 0; top: 0; width: 178.125px; height: 285px; transform: translate(-50%, -100%); will-change: transform; filter: none; }
 /* The figure's soles end above its SVG bounds; bring them down to the floor anchor. */
 .terminus-world .station-walker-figure { translate: 0 5.3125%; }
-.terminus-world .station-walker-shadow { bottom: -2px; left: 25%; width: 50%; height: 6px; filter: blur(1px); opacity: calc(1 - var(--boarding-progress, 0)); }
+.terminus-world .station-walker-shadow { bottom: -2px; left: 25%; width: 50%; height: 6px; opacity: calc(1 - var(--boarding-progress, 0)); }
 .terminus-world .station-walker[data-facing='left'] .station-walker-figure { transform: scaleX(-1); }
 .terminus-controls { position: absolute; right: 24px; bottom: 18px; left: 24px; display: flex; align-items: center; gap: 16px; z-index: 5; }
 .terminus-controls p { padding: 6px 10px; border-radius: 4px; background: #30223edb; color: #e4d4ee; font-size: 11px; }

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import doorChimeUrl from '../assets/sounds/doorchime.wav'
-import { TERMINUS_TRAIN, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX } from '../utils/terminusTrain'
+import { TERMINUS_TRAIN, randomTrainCarNumber, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX } from '../utils/terminusTrain'
 
 function TrainDoors({ id, train, floor }) {
   return (
@@ -38,11 +38,13 @@ function TrainDoors({ id, train, floor }) {
   )
 }
 
-function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boarded, arrivalMode = false, onTransitFrame, leaveEmpty = false, direction = 1, arrivalDirection = direction }) {
+function TerminusTrain({ destination, carNumber, controllerRef, onPhaseChange, onBoard, boarded, arrivalMode = false, onTransitFrame, leaveEmpty = false, direction = 1, arrivalDirection = direction }) {
   const trainRef = useRef(null)
   const doorsRef = useRef(null)
   const [phase, setPhase] = useState(arrivalMode ? 'arriving' : 'waiting')
   const [worldWidth, setWorldWidth] = useState(null)
+  const [generatedCarNumber] = useState(() => randomTrainCarNumber())
+  const displayCarNumber = carNumber ?? generatedCarNumber
   const id = useId()
   const train = TERMINUS_TRAIN
   const floor = train.floorY - train.roofY
@@ -208,10 +210,7 @@ function TerminusTrain({ destination, controllerRef, onPhaseChange, onBoard, boa
           </g>
         ))}
         {[240, train.length - 240].map((x) => (
-          <g key={x} textAnchor="middle" fontFamily="inherit">
-            <text x={x} y="239" fill="#f3e7fd" fontSize="18">M · PROJECT LINE</text>
-            <text x={x} y="268" fill="#574365" fontSize="20">01</text>
-          </g>
+          <text key={x} x={x} y="239" textAnchor="middle" fontFamily="inherit" fill="#f3e7fd" fontSize="20">{displayCarNumber}</text>
         ))}
         <rect x={train.length - 45} y="220" width="23" height="14" rx="4" fill={lightDirection === -1 ? '#bd3c4e' : '#f6f0de'} stroke="#81758b" strokeWidth="2" />
         <rect x="22" y="220" width="23" height="14" rx="4" fill={lightDirection === -1 ? '#f6f0de' : '#bd3c4e'} stroke="#81758b" strokeWidth="2" />

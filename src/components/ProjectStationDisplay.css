@@ -8,6 +8,7 @@
   width: 410px;
   transform: translateY(-50%);
   z-index: 1;
+  contain: layout style;
 }
 
 .station-construction-opposite { left: calc(var(--station-layout-offset, 0px) + 1204px); }
@@ -39,7 +40,7 @@
 .project-tech strong { color: #493156; font-weight: 600; font-synthesis: weight; }
 .project-info p { color: #493156; font-size: 13px; font-style: italic; font-synthesis: style; line-height: 1.5; }
 .demo-container { padding-top: 10px; text-align: right; }
-.demo-tag { display: inline-block; padding: 5px 12px; border: 1px solid #9e84ad; border-radius: 3px; background: #624478; color: #f1e8f7; font-size: 12px; font-weight: 700; text-decoration: none; backdrop-filter: blur(10px); transition: all 0.3s ease; }
+.demo-tag { display: inline-block; padding: 5px 12px; border: 1px solid #9e84ad; border-radius: 3px; background: #624478; color: #f1e8f7; font-size: 12px; font-weight: 700; text-decoration: none; transition: background-color 0.3s ease; }
 .demo-tag:hover { background: #75538b; color: #f1e8f7; }
 
 .station-project-image {
@@ -50,6 +51,7 @@
   height: 300px;
   margin: 0;
   z-index: 1;
+  contain: layout style;
 }
 
 .station-project-image img { display: block; width: 100%; height: 100%; object-fit: contain; }

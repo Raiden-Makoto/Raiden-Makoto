@@ -176,6 +176,17 @@ function stationHarness(direction, passenger = null, { variant = 'station' } = {
     get serviceKey() { return trainKey },
     get rider() { return hooks.store.states[3] },
     get passenger() { return hooks.store.states[4] },
+    artwork() {
+      let artworkNode
+      visit(tree, (node) => { if (node.props && 'isTerminus' in node.props && 'stationName' in node.props) artworkNode = node })
+      assert.ok(artworkNode, 'TerminusArtwork must be rendered')
+      return artworkNode.type(artworkNode.props)
+    },
+    posters() {
+      const nodes = []
+      visit(tree, (node) => { if (node.type?.name === 'PublicationPoster') nodes.push(node) })
+      return nodes
+    },
     select() {
       let selectProject
       visit(tree, (node) => {
@@ -207,13 +218,19 @@ function stationHarness(direction, passenger = null, { variant = 'station' } = {
   }
 }
 
-test('train door overlay contains no replacement character', () => {
+test('train door overlay contains no replacement character and shows a car number on the stripe', () => {
   const markup = trainMarkup()
   assert.ok(markup.includes('terminus-train-front'))
   assert.equal((markup.match(/data-door-leaf=/g) || []).length, 4)
   assert.ok(!markup.includes('station-walker-figure'))
   assert.ok(!markup.includes('<mask'))
   assert.ok(markup.includes('fill-rule="evenodd"'))
+  assert.ok(!markup.includes('M · PROJECT LINE'))
+  assert.ok(!markup.includes('>01<'))
+  const carLabels = [...markup.matchAll(/<text[^>]*y="239"[^>]*>(\d+)<\/text>/g)].map((match) => Number(match[1]))
+  assert.equal(carLabels.length, 2)
+  assert.equal(carLabels[0], carLabels[1])
+  assert.ok(Number.isInteger(carLabels[0]) && carLabels[0] >= 9701 && carLabels[0] <= 9791)
 })
 
 for (const direction of [-1, 1]) {
@@ -299,6 +316,8 @@ test('End Ride queues behind the departing train, then returns the passenger to 
     journey = station.journeys[0]
     assert.equal(journeyStationPath(journey), '/terminus')
     assert.equal(journey.direction, -1)
+    assert.equal(journey.carNumber, station.train.carNumber)
+    assert.ok(Number.isInteger(journey.carNumber) && journey.carNumber >= 9701 && journey.carNumber <= 9791)
   } finally { station.cleanup() }
 
   const terminus = stationHarness(journey.direction, journey.passenger, { variant: 'terminus' })
@@ -430,4 +449,48 @@ test('released projects without images retain their details without an empty ima
   assert.ok(html.includes('View Project'))
   assert.ok(!html.includes('station-project-image'))
   assert.ok(!html.includes('station-construction'))
+})
+
+for (const variant of ['terminus', 'station']) {
+  test(`${variant} displays a smaller instruction banner under the station name banner`, () => {
+    const station = stationHarness(1, null, { variant })
+    try {
+      const artwork = station.artwork()
+      const rects = []
+      const texts = []
+      visit(artwork, (node) => {
+        if (node.type === 'rect') rects.push(node.props)
+        if (node.type === 'text') texts.push(node.props)
+      })
+      const nameBanner = rects.find((rect) => rect.x === '570' && rect.y === '110')
+      const hintBanner = rects.find((rect) => rect.x === '600' && rect.y === '202')
+      const hintText = texts.find((text) => text.children === 'Pick a destination using the map to view a project')
+      assert.ok(nameBanner, 'Station name banner must exist')
+      assert.ok(hintBanner, 'Instruction banner must exist')
+      assert.ok(Number(hintBanner.width) < Number(nameBanner.width))
+      assert.ok(Number(hintBanner.height) < Number(nameBanner.height))
+      assert.ok(Number(hintBanner.y) > Number(nameBanner.y) + Number(nameBanner.height))
+      assert.ok(hintText, 'Instruction banner text must be rendered')
+    } finally { station.cleanup() }
+  })
+}
+
+test('publication posters render outside SVG foreignObject only on the terminus', () => {
+  const terminus = stationHarness(1, null, { variant: 'terminus' })
+  try {
+    const artwork = terminus.artwork()
+    let foreignObjects = 0
+    visit(artwork, (node) => { if (node.type === 'foreignObject') foreignObjects++ })
+    assert.equal(foreignObjects, 0)
+    assert.equal(terminus.posters().length, 4)
+  } finally { terminus.cleanup() }
+
+  const station = stationHarness(1, null, { variant: 'station' })
+  try {
+    const artwork = station.artwork()
+    let foreignObjects = 0
+    visit(artwork, (node) => { if (node.type === 'foreignObject') foreignObjects++ })
+    assert.equal(foreignObjects, 0)
+    assert.equal(station.posters().length, 0)
+  } finally { station.cleanup() }
 })

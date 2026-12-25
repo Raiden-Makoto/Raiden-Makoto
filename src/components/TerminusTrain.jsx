@@ -1,6 +1,26 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import doorChimeUrl from '../assets/sounds/doorchime.wav'
-import { TERMINUS_TRAIN, randomTrainCarNumber, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX } from '../utils/terminusTrain'
+import { TERMINUS_TRAIN, TRAIN_SIGN_FONT_SIZE, TRAIN_SIGN_INTERVAL_MS, isTrainSignLastStop, randomTrainCarNumber, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainDestinationSignText } from '../utils/terminusTrain'
+
+function TrainDestinationSign({ windowX, direction, destination, lastStop = false }) {
+  const [showDestination, setShowDestination] = useState(false)
+  useEffect(() => {
+    if (lastStop) return
+    const timer = window.setInterval(() => setShowDestination((current) => !current), TRAIN_SIGN_INTERVAL_MS)
+    return () => window.clearInterval(timer)
+  }, [lastStop])
+  const text = trainDestinationSignText(destination, showDestination, lastStop)
+  return (
+    <g data-window-line-sign={direction} fontFamily="inherit">
+      <rect x={windowX + 3} y="96" width="244" height="38" fill="#453050" />
+      <path d={`M${windowX + 3} 96h244M${windowX + 3} 134h244`} stroke="#b895d4" strokeWidth="2" />
+      <path d={`M${windowX + 11} 103h24v24h-24Z`} fill="#a878cc" />
+      <path d={`M${windowX + 11} 103h7v24h-7Z`} fill="#76528e" />
+      <text x={windowX + 23} y="120.5" textAnchor="middle" fill="#f5edf9" fontSize="16">M</text>
+      <text x={windowX + 141} y={115 + TRAIN_SIGN_FONT_SIZE * 0.35} textAnchor="middle" fill="#f5edf9" fontSize={TRAIN_SIGN_FONT_SIZE}>{text}</text>
+    </g>
+  )
+}
 
 function TrainDoors({ id, train, floor }) {
   return (
@@ -49,6 +69,7 @@ function TerminusTrain({ destination, carNumber, controllerRef, onPhaseChange, o
   const train = TERMINUS_TRAIN
   const floor = train.floorY - train.roofY
   const lightDirection = ['chiming', 'closing', 'ready', 'departing', 'gone'].includes(phase) ? direction : arrivalDirection
+  const lineSignWindowX = lightDirection === -1 ? 583 : train.length - 583 - 250
 
   useEffect(() => {
     const element = trainRef.current
@@ -209,6 +230,7 @@ function TerminusTrain({ destination, carNumber, controllerRef, onPhaseChange, o
             <path d="M152 66H88q-28 8-44 57l-8 75h116Z" fill={`url(#${id}-glass)`} stroke="#695c76" strokeWidth="6" />
           </g>
         ))}
+        <TrainDestinationSign windowX={lineSignWindowX} direction={lightDirection === -1 ? 'left' : 'right'} destination={destination} lastStop={isTrainSignLastStop(arrivalMode, phase)} />
         {[240, train.length - 240].map((x) => (
           <text key={x} x={x} y="239" textAnchor="middle" fontFamily="inherit" fill="#f3e7fd" fontSize="20">{displayCarNumber}</text>
         ))}

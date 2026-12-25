@@ -46,7 +46,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const temporary = mkdtempSync(path.join(tmpdir(), 'station-passenger-test-'))
 const bundle = await build({
   stdin: {
-    contents: "import Station from './src/components/TerminusStation.jsx'; import Train from './src/components/TerminusTrain.jsx'; import Display from './src/components/ProjectStationDisplay.jsx'; import Card from './src/components/ProjectCard.jsx'; import {renderToStaticMarkup} from 'react-dom/server'; import {createElement} from 'react'; import * as hooks from 'passenger-test-hooks'; export {Station,hooks}; export const displayMarkup = project => renderToStaticMarkup(createElement(Display,{project,canTravel:true})); export const cardMarkup = project => renderToStaticMarkup(createElement(Card,{project})); export const trainMarkup = () => renderToStaticMarkup(createElement(Train,{destination:'Test',controllerRef:{current:null},onPhaseChange:()=>{},boarded:false}));",
+    contents: "import Station from './src/components/TerminusStation.jsx'; import Train from './src/components/TerminusTrain.jsx'; import Display from './src/components/ProjectStationDisplay.jsx'; import Card from './src/components/ProjectCard.jsx'; import {renderToStaticMarkup} from 'react-dom/server'; import {createElement} from 'react'; import * as hooks from 'passenger-test-hooks'; export {Station,hooks}; export const displayMarkup = project => renderToStaticMarkup(createElement(Display,{project,canTravel:true})); export const cardMarkup = project => renderToStaticMarkup(createElement(Card,{project})); export const trainMarkup = (props = {}) => renderToStaticMarkup(createElement(Train,{destination:'Test',controllerRef:{current:null},onPhaseChange:()=>{},boarded:false,...props}));",
     resolveDir: root,
   },
   plugins: [{ name: 'capture-station-hooks', setup(builder) {
@@ -231,6 +231,26 @@ test('train door overlay contains no replacement character and shows a car numbe
   assert.equal(carLabels.length, 2)
   assert.equal(carLabels[0], carLabels[1])
   assert.ok(Number.isInteger(carLabels[0]) && carLabels[0] >= 9701 && carLabels[0] <= 9791)
+})
+
+test('Project Line window banner appears in the large window beside Door 1 going right and Door 2 going left', () => {
+  const rightMarkup = trainMarkup({ direction: 1, arrivalDirection: 1 })
+  assert.ok(rightMarkup.includes('data-window-line-sign="right"'))
+  assert.ok(rightMarkup.includes('<rect x="890" y="96" width="244" height="38"'))
+  assert.ok(!rightMarkup.includes('<rect x="586" y="96"'))
+  assert.ok(rightMarkup.includes('>M</text>'))
+  assert.ok(rightMarkup.includes('font-size="14">Project Line</text>'))
+  assert.ok(!rightMarkup.includes('M · PROJECT LINE'))
+  assert.ok(!rightMarkup.includes('>01<'))
+
+  const leftMarkup = trainMarkup({ direction: -1, arrivalDirection: -1 })
+  assert.ok(leftMarkup.includes('data-window-line-sign="left"'))
+  assert.ok(leftMarkup.includes('<rect x="586" y="96" width="244" height="38"'))
+  assert.ok(!leftMarkup.includes('<rect x="890" y="96"'))
+  assert.ok(leftMarkup.includes('>M</text>'))
+  assert.ok(leftMarkup.includes('font-size="14">Project Line</text>'))
+  assert.ok(!leftMarkup.includes('M · PROJECT LINE'))
+  assert.ok(!leftMarkup.includes('>01<'))
 })
 
 for (const direction of [-1, 1]) {

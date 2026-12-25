@@ -26,6 +26,33 @@ export function randomTrainCarNumber(random = Math.random) {
   return Math.min(9791, 9701 + Math.floor(random() * (9791 - 9701 + 1)))
 }
 
+export const TRAIN_SIGN_INTERVAL_MS = 2000
+export const TRAIN_SIGN_FONT_SIZE = 14
+export const TRAIN_SIGN_MAX_DESTINATION_LENGTH = 20
+
+export function formatTrainSignDestination(destination, maxLength = TRAIN_SIGN_MAX_DESTINATION_LENGTH) {
+  const trimmed = (destination || '').trim()
+  if (trimmed.length <= maxLength) return trimmed
+  const words = trimmed.split(/\s+/)
+  if (words.length > 1) {
+    const shortened = words[0].length < 4 && words[0].length + 1 + words[1].length <= maxLength
+      ? `${words[0]} ${words[1]}`
+      : words[0]
+    if (shortened.length <= maxLength) return shortened
+  }
+  return `${trimmed.slice(0, maxLength - 1).trimEnd()}…`
+}
+
+export function isTrainSignLastStop(arrivalMode, phase) {
+  return Boolean(arrivalMode && phase !== 'arriving' && phase !== 'waiting')
+}
+
+export function trainDestinationSignText(destination, showDestination = false, lastStop = false) {
+  if (lastStop) return 'Last Stop'
+  const label = formatTrainSignDestination(destination)
+  return showDestination && label ? `to ${label}` : 'Project Line'
+}
+
 export function returnTrainDirections(lastDepartureDirection = -1) {
   const lastDeparture = lastDepartureDirection === 1 ? 1 : -1
   return { arrivalDirection: -lastDeparture, direction: -1 }

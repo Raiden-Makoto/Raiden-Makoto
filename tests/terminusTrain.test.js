@@ -1,7 +1,30 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TERMINUS } from '../src/utils/terminusMovement.js'
-import { TERMINUS_TRAIN as TRAIN, canDisembarkTrain, nearestTrainDoor, randomTrainCarNumber, returnTrainDirections, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
+import { TERMINUS_TRAIN as TRAIN, TRAIN_SIGN_FONT_SIZE, TRAIN_SIGN_INTERVAL_MS, canDisembarkTrain, formatTrainSignDestination, isTrainSignLastStop, nearestTrainDoor, randomTrainCarNumber, returnTrainDirections, terminusTrainArrivalPose, terminusTrainDeparturePose, terminusTrainDoors, terminusTrainPose, terminusTrainStopX, trainBoardingPose, trainDestinationSignText, trainDisembarkingPose } from '../src/utils/terminusTrain.js'
+
+test('train destination sign alternates every 2 seconds and truncates long titles', () => {
+  assert.equal(TRAIN_SIGN_INTERVAL_MS, 2000)
+  assert.equal(TRAIN_SIGN_FONT_SIZE, 14)
+  assert.equal(trainDestinationSignText('HikariLM', false), 'Project Line')
+  assert.equal(trainDestinationSignText('HikariLM', true), 'to HikariLM')
+  assert.equal(trainDestinationSignText('', true), 'Project Line')
+  assert.equal(trainDestinationSignText('QwenInferenceEngine', true), 'to QwenInferenceEngine')
+  assert.equal(trainDestinationSignText('ErasLang IDE and Backend', true), 'to ErasLang')
+  assert.equal(trainDestinationSignText('The Quantum Neural Synthesizer', true), 'to The Quantum')
+  const truncatedSingle = formatTrainSignDestination('Supercalifragilisticexpialidocious')
+  assert.ok(truncatedSingle.length <= 20)
+  assert.ok(truncatedSingle.endsWith('…'))
+  for (const phase of ['waiting', 'arriving', 'stopped', 'opening', 'open', 'closing', 'departing']) {
+    assert.equal(isTrainSignLastStop(false, phase), false)
+  }
+  assert.equal(isTrainSignLastStop(true, 'arriving'), false)
+  for (const phase of ['stopped', 'opening', 'open', 'closing', 'ready', 'departing', 'gone']) {
+    assert.equal(isTrainSignLastStop(true, phase), true)
+  }
+  assert.equal(trainDestinationSignText('HikariLM', false, true), 'Last Stop')
+  assert.equal(trainDestinationSignText('HikariLM', true, true), 'Last Stop')
+})
 
 test('randomTrainCarNumber returns an integer in [9701, 9791]', () => {
   assert.equal(randomTrainCarNumber(() => 0), 9701)

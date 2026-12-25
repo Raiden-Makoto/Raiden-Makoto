@@ -5,13 +5,16 @@ export const projects = [
     technologies: ["R", "SQL", "DuckDB", "Python", "REINVENT4", "RDKit", "PyTorch"],
     projectUrl: "https://github.com/Raiden-Makoto/TG2Scout",
     demoAvailable: false,
-    releaseDate: "2027-01-11",
+    releaseDate: "2027-01-23",
   },
   {
     title: "QQwen3.5 Spam",
-    description: `Text-only PyTorch implementation of Qwen/Qwen3.5-2B-Base
-    (skips the 331M vision tower and 61M checkpoint-only MTP head),
-    with in-block Cayley Unitary Adapters (CUAs) injected before SwiGLUMLPs to investigate their impact on model performance. Trained with differentiable superconducting QPU noise (Heron NAT) and evaluated on live Qiskit Aer SamplerV2 simulations.`,
+    description: `PyTorch implementation of Qwen/Qwen3.5-2B-Base
+    (includes the 331M vision tower, skips the 61M checkpoint-only MTP head)
+    for multi-modal multi-class spam detection. Model architecture is augmented
+    with in-block Cayley Unitary Adapters (CUAs) injected before SwiGLUMLPs to investigate their
+    performance impact. Trained with differentiable superconducting QPU noise (Heron NAT) and
+    evaluated on live Qiskit Aer SamplerV2 simulations.`,
     technologies: ["Python", "PyTorch", "Transformers", "Qiskit"],
     image: "spam.png",
     projectUrl: "https://github.com/Raiden-Makoto/QQwen3.5-Spam",
